@@ -1,0 +1,238 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Tick-Tock Lab - CLDD Game 3</title><link rel="stylesheet" href="styles.css">
+<style>.tabs{display:flex;gap:8px;flex-wrap:wrap}
+.tabs button.cur{background:var(--blue);color:var(--ink);border-color:var(--blue)}
+.tabs button.done::after{content:" ✔";color:var(--green)}
+.shaft{color:var(--tx);display:inline-flex;flex-direction:column;border:1px solid var(--line2);border-radius:6px;background:var(--panel2);overflow:hidden}
+.shaft div{width:130px;height:46px;border-bottom:1px solid var(--line);display:flex;align-items:center;justify-content:space-between;padding:0 10px;font-weight:700}
+.shaft div:last-child{border-bottom:0}
+.shaft div.here{background:#3a2e0e;color:var(--yellow);font-size:24px}
+.panel{display:flex;gap:26px;flex-wrap:wrap;align-items:flex-end}
+.cap{font:700 11px Consolas,monospace;color:var(--mut);text-align:center;letter-spacing:.12em;margin-top:2px}
+table.rom td{padding:3px 10px}
+table.rom{border-collapse:collapse}
+table.rom tr.act td{background:#3a2e0e;color:var(--yellow)}
+.decl{margin:0 4px}
+.brass{font-size:11px;font-weight:700;color:var(--yellow)}
+.legend{font-size:13px;color:var(--mut)}
+</style></head><body>
+<header class="top"><a href="index.html">&larr; Games</a><h1>TICK-TOCK LAB</h1><span class="pill">Game 3 &middot; sequential logic &amp; memory</span></header>
+<div class="wrap"><div class="card tint"><div class="tabs" id="tabs"></div></div><div id="app"></div></div>
+<script src="common.js"></script>
+<script>
+const M=["1 Hall light & flip-flops","2 Elevator counter","3 Conveyor register","4 ROM pegboard","5 Traffic light (boss)"];
+let mi=0;const done=new Set();
+function tabs(){$("#tabs").innerHTML=M.map((m,i)=>`<button class="${i==mi?'cur':''} ${done.has(i)?'done':''}" onclick="go(${i})">${m}</button>`).join("")}
+function go(i){mi=i;stopAuto();tabs();[m1,m2,m3,m4,m5][i]()}
+function pass(i,t){done.add(i);tabs();Volt.say(t,"happy");confetti(120)}
+const say=(t,ok)=>Volt.say(t,ok?"happy":"sad");
+const b=(v,n)=>v.toString(2).padStart(n,"0");
+const push=(id,cls,label,down,up)=>`<div class="pushwrap"><div class="push ${cls}" id="${id}" onpointerdown="${down}" ${up?`onpointerup="${up}" onpointerleave="${up}" onpointercancel="${up}"`:''}></div>${label}</div>`;
+
+// ================= MISSION 1 =================
+let sr={S:0,R:0,Q:0,Qn:1,held:{S:0,R:0},lock:{S:0,R:0}},ff={type:"JK",J:0,K:0,D:0,T:0,Q:0},tasks={};
+const TL={set:"Switch the light ON",reset:"Switch it OFF",hold:"Release - it stays lit!",bad:"Press both (the forbidden state)",tog:"Toggle with a JK chip",d:"Use a D chip",t:"Use a T chip"};
+function m1(){
+  tasks={};sr={S:0,R:0,Q:0,Qn:1,held:{S:0,R:0},lock:{S:0,R:0}};
+  $("#app").innerHTML=`<div class="card"><h2>Mission 1: the hall light that remembers</h2>
+  <p>A normal gate forgets the moment you let go. But wire two NOR chips so each feeds the other, and the circuit <b>holds</b> a bit: an <b>SR latch</b>. <b>Press and hold</b> the buttons like a real wall panel.</p>
+  <div class="board"><div class="silk">SR LATCH &middot; 2 &times; NOR</div>
+   <div class="panel">
+    ${push("bS","g","S = set (ON)","srHold('S',1)","srHold('S',0)")}
+    ${push("bR","","R = reset (OFF)","srHold('R',1)","srHold('R',0)")}
+    <div id="srlock"></div><div id="srlive"></div></div></div>
+  <p class="mut" style="margin-top:12px">Tip: the little levers <b>lock a button down</b>, so you can hold two at once.</p>
+  <hr><h2>Clocked flip-flops (swap the chip)</h2>
+  <div class="row"><b>Chip drawer:</b>${["SR","JK","D","T"].map(t=>`<button id="ft${t}" onclick="ff.type='${t}';Snd.click();ffui()">${t}</button>`).join("")}</div>
+  <div id="ffui" class="board" style="margin-top:12px"></div>
+  <p id="tk" style="margin-top:12px"></p></div>`;
+  srLockUI();srStep();ffui();tkui();
+  say("Press <b>S</b>, then let go. Does the light stay on?","think");
+}
+function srStep(){
+  sr.S=sr.held.S|sr.lock.S;sr.R=sr.held.R|sr.lock.R;
+  for(let i=0;i<6;i++){const q=(sr.R|sr.Qn)?0:1,qn=(sr.S|sr.Q)?0:1;sr.Q=q;sr.Qn=qn}
+  const bad=sr.S&&sr.R;
+  $("#srlive").innerHTML=`<div class="prop ${sr.Q?'on':''}" style="min-width:110px"><div class="emoji">${sr.Q?'💡':'⚫'}</div><b>hall light</b></div>
+  <div style="display:inline-flex;gap:10px;margin-left:10px"><div class="ledlab" style="color:#fff">${led(sr.Q,"y")}Q=${sr.Q}</div><div class="ledlab" style="color:#fff">${led(sr.Qn,"r")}Q&prime;=${sr.Qn}</div></div>
+  <div style="margin-top:8px;font-weight:800;color:${bad?'#ffe066':'#d9ffe9'}">${bad?"⚠ S=1 AND R=1: INVALID! Both outputs 0. Release both and the result is a coin-flip.":"inputs: S="+sr.S+" R="+sr.R}</div>`;
+  if(sr.S&&!sr.R&&sr.Q)task("set");
+  if(sr.R&&!sr.S&&!sr.Q&&tasks.set)task("reset");
+  if(!sr.S&&!sr.R&&sr.Q&&tasks.set)task("hold");
+  if(bad)task("bad");
+}
+function srHold(k,v){sr.held[k]=v;if(v)Snd.click();srStep()}
+function srLockUI(){$("#srlock").innerHTML=lever(sr.lock.S,"lock S","sr.lock.S^=1;srLockUI();srStep()")+lever(sr.lock.R,"lock R","sr.lock.R^=1;srLockUI();srStep()")}
+function ffui(){
+  ["SR","JK","D","T"].forEach(t=>{const e=$("#ft"+t);if(e)e.className=ff.type==t?"pri":""});
+  const ins={SR:["J","K"],JK:["J","K"],D:["D"],T:["T"]}[ff.type],lab=ff.type=="SR"?{J:"S",K:"R"}:{J:"J",K:"K"};
+  $("#ffui").innerHTML=`<div class="silk">${ff.type} FLIP-FLOP</div><div class="panel">
+   ${ins.map(i=>lever(ff[i],lab[i]||i,`ff.${i}^=1;Snd.click();ffui()`)).join("")}
+   <span class="ic"><span class="notch"></span><b>${ff.type}</b>FLIP-FLOP<br>&#9654; CLK</span>
+   ${push("clk","","CLOCK","clock()")}
+   <div class="prop ${ff.Q?'on':''}" style="min-width:90px"><div class="emoji">${ff.Q?'💡':'⚫'}</div><b>Q = ${ff.Q}</b></div></div>
+   <div class="legend" style="margin-top:8px">${{SR:"S=R=1 is invalid.",JK:"J=K=1 toggles on every tick. 00 hold, 10 set, 01 reset.",D:"Q copies D at the tick.",T:"T=1 toggles on every tick."}[ff.type]}</div>`;
+}
+function clock(){
+  const q=ff.Q;Snd.tick();
+  if(ff.type=="SR"){if(ff.J&&ff.K)return say("Invalid: S=R=1 on an SR flip-flop!",false);if(ff.J)ff.Q=1;else if(ff.K)ff.Q=0}
+  else if(ff.type=="JK"){if(ff.J&&ff.K){ff.Q=1-q;task("tog")}else if(ff.J)ff.Q=1;else if(ff.K)ff.Q=0}
+  else if(ff.type=="D"){ff.Q=ff.D;task("d")}
+  else if(ff.type=="T"){if(ff.T){ff.Q=1-q;task("t")}}
+  ffui();
+}
+function task(k){if(tasks[k])return;tasks[k]=1;tkui();Snd.ding();if(Object.keys(TL).every(x=>tasks[x]))pass(0,"Mission 1 complete: you met the SR latch and the SR, JK, D and T flip-flops.")}
+function tkui(){const e=$("#tk");if(e)e.innerHTML=Object.keys(TL).map(k=>`<span class="pill task ${tasks[k]?'d':''}">${tasks[k]?"✔":"○"} ${TL[k]}</span>`).join("")}
+
+// ================= MISSION 2: elevator counter =================
+let ct={};
+const nextState=(D,a,bb)=>{const v=a*2+bb,n=D?((v+3)&3):((v+1)&3);return[n>>1,n&1]};
+const JKn=(q,j,k)=>(j&&!q)||(!k&&q)?1:0;
+function m2(){
+  ct={v:{},ab:[0,0],D:0,log:["0"],tab:null};
+  $("#app").innerHTML=`<div class="card"><h2>Mission 2: the elevator that counts</h2>
+  <p>An elevator with <b>4 floors (0-3)</b> stored in two flip-flops <b>A B</b> (A = high bit). Control lever <b>D</b>: <b>D=0 goes UP</b> (00&rarr;01&rarr;10&rarr;11&rarr;00), <b>D=1 goes DOWN</b> (00&rarr;11&rarr;10&rarr;01&rarr;00). Wire it with <b>JK flip-flops</b>: fill the <b>excitation table</b> by tapping the cells (? &rarr; 0 &rarr; 1 &rarr; X).</p>
+  <details><summary class="mut">JK transition reference</summary><table class="tt"><tr><th>Q</th><th>Q+</th><th>J</th><th>K</th></tr><tr><td>0</td><td>0</td><td>0</td><td>X</td></tr><tr><td>0</td><td>1</td><td>1</td><td>X</td></tr><tr><td>1</td><td>0</td><td>X</td><td>1</td></tr><tr><td>1</td><td>1</td><td>X</td><td>0</td></tr></table></details>
+  <div id="ctab"></div><button class="pri" onclick="chk2()">Check the wiring table</button>
+  <div id="sim"></div></div>`;
+  ctUI();
+  say("Think flip-flop by flip-flop: for each row, does A go 0&rarr;1, 1&rarr;0 or stay? Same for B.","think");
+}
+function ctUI(){
+  let rows="";
+  for(let m=0;m<8;m++){
+    const D=m>>2&1,a=m>>1&1,bb=m&1,[na,nb]=nextState(D,a,bb);
+    rows+=`<tr><td>${D?"⬇ down":"⬆ up"}</td><td>${a}${bb}</td><td>${na}${nb}</td>${["JA","KA","JB","KB"].map(f=>{const v=ct.v[f+m]||"?";return `<td><span class="cell ${v=="?"?'q':v=="X"?'vX':v=="1"?'v1':'v0'} ${ct.badc&&ct.badc.includes(f+m)?'bad':''}" onclick="ctCyc('${f}${m}')">${v}</span></td>`}).join("")}</tr>`;
+  }
+  $("#ctab").innerHTML=`<table class="tt"><tr><th>D</th><th>now AB</th><th>next AB</th><th>J<sub>A</sub></th><th>K<sub>A</sub></th><th>J<sub>B</sub></th><th>K<sub>B</sub></th></tr>${rows}</table>`;
+}
+function ctCyc(k){const o=["?","0","1","X"],c=ct.v[k]||"?";ct.v[k]=o[(o.indexOf(c)+1)%4];ct.badc=null;Snd.click();ctUI()}
+function chk2(){
+  const bad=[];let first=null;
+  for(let m=0;m<8;m++){
+    const D=m>>2&1,a=m>>1&1,bb=m&1,[na,nb]=nextState(D,a,bb);
+    const g=f=>ct.v[f+m]||"?";
+    const ok=(q,nq,J,K)=>{if(J=="?"||K=="?")return false;const Js=J=="X"?[0,1]:[+J],Ks=K=="X"?[0,1]:[+K];return Js.every(j=>Ks.every(k=>JKn(q,j,k)==nq))};
+    const o1=ok(a,na,g("JA"),g("KA")),o2=ok(bb,nb,g("JB"),g("KB"));
+    if(!o1)bad.push("JA"+m,"KA"+m);if(!o2)bad.push("JB"+m,"KB"+m);
+    if(!(o1&&o2)&&first===null)first=m;
+  }
+  ct.badc=bad;ctUI();
+  if(bad.length){const D=first>>2&1,a=first>>1&1,bb=first&1;return say(`Row <b>${D?"down":"up"}, now ${a}${bb}</b> is wrong (red cells). Remember: 0&rarr;0 needs J=0,K=X; 0&rarr;1 needs J=1,K=X; 1&rarr;0 needs J=X,K=1; 1&rarr;1 needs J=X,K=0.`,false)}
+  ct.tab={};for(let m=0;m<8;m++){const g=f=>{const v=ct.v[f+m];return v=="X"?0:+v};ct.tab[m]={JA:g("JA"),KA:g("KA"),JB:g("JB"),KB:g("KB")}}
+  done.add(1);tabs();simui();confetti(80);
+  say("Table correct! Your wiring now drives a real elevator. (Next step in the full game: K-maps on these columns give J<sub>B</sub>=K<sub>B</sub>=1 and J<sub>A</sub>=K<sub>A</sub>=D&oplus;B.)",true);
+}
+function simui(){
+  const [a,bb]=ct.ab,fl=a*2+bb;
+  $("#sim").innerHTML=`<hr><h2>Ride it!</h2><div class="board"><div class="silk">ELEVATOR CONTROLLER (your JK wiring)</div><div class="panel">
+   <div class="shaft">${[3,2,1,0].map(f=>`<div class="${f==fl?'here':''}"><span>${f}</span><span>${f==fl?'🛗':''}</span></div>`).join("")}</div>
+   <div>${seg(fl)}<div class="cap">FLOOR</div></div>
+   <div><div class="ledlab" style="color:#fff">${led(a,"y")}A</div><div class="ledlab" style="color:#fff">${led(bb,"y")}B</div></div>
+   ${lever(ct.D,"D",`ct.D^=1;Snd.click();simui()`,ct.D?"DOWN":"UP")}
+   ${push("ck","y","CLOCK","tickC()")}
+   <button class="sm" onclick="ct.ab=[0,0];ct.log=['0'];simui()">reset</button></div>
+   <div class="mono" style="margin-top:8px;color:#fff">floors visited: ${ct.log.join(" → ")}</div></div>`;
+}
+function tickC(){
+  const [a,bb]=ct.ab,r=ct.tab[ct.D<<2|a<<1|bb];Snd.tick();
+  const na=JKn(a,r.JA,r.KA),nb=JKn(bb,r.JB,r.KB);
+  ct.ab=[na,nb];ct.log.push(String(na*2+nb));if(ct.log.length>14)ct.log.shift();simui();
+}
+
+// ================= MISSION 3: conveyor register =================
+let sh={};
+function m3(){
+  const stream="11011101",bitsIn=[...stream].reverse().map(Number);
+  sh={ph:0,reg:"11011011",i:0,bitsIn,pred:Array(8).fill(0),s:0,pulses:0,T:null};
+  $("#app").innerHTML=`<div class="card"><h2>Mission 3: the conveyor-belt register</h2><div id="shbody"></div></div>`;
+  shui();
+  say("Each CLOCK push slides <b>every bulb one place right</b>; a new bit drops in on the left.","think");
+}
+const bulbs=(s,cls="")=>`<div class="row" style="gap:2px;flex-wrap:nowrap">${[...s].map(x=>`<div class="bulb ${x=='1'?'on':''} ${cls}"><i></i>${x}</div>`).join("")}</div>`;
+function shui(){
+  if(sh.ph==0){
+    if(sh.i>=6){sh.ph=1;sh.reg="00000000";sh.T=b(Math.floor(Math.random()*200)+30,8);sh.s=0;sh.pulses=0;return shui()}
+    $("#shbody").innerHTML=`<p>Register holds <b class="mono">${sh.reg}</b>. The serial stream <span class="mono">11011101</span> is fed in from its <b>right-most</b> end (1,0,1,1,1,0). Every pulse: bits move <b>right</b>, the last bit falls off, the new bit enters on the <b>left</b>.</p>
+    <p><b>Predict first:</b> click the dashed bulbs to show the register <i>after</i> pulse ${sh.i+1} of 6, then press CLOCK.</p>
+    <div class="row" style="gap:20px;align-items:flex-end"><div style="text-align:center"><div class="bulb on" style="color:var(--ink)"><i style="background:#c9b2ff;box-shadow:0 0 14px #a78bfa"></i>in: ${sh.bitsIn[sh.i]}</div></div>
+     <div><div class="conveyor">${bulbs(sh.reg)}</div><div class="mut" style="margin-top:6px">prediction:</div>
+     <div class="row" style="gap:2px;flex-wrap:nowrap">${sh.pred.map((x,k)=>`<div class="bulb pick ghost ${x?'on':''}" onclick="sh.pred[${k}]^=1;Snd.click();shui()"><i></i>${x}</div>`).join("")}</div></div>
+     ${push("sck","","CLOCK","shClk()")}</div>`;
+  }else{
+    $("#shbody").innerHTML=`<p class="good">Prediction phase complete! (Note: the course notes list the last state as 01110101; correct shifting gives 01110111.)</p>
+    <p><b>Free play:</b> load the target byte <span class="ticket">${sh.T}</span> into the register. You control the <b>serial-in lever</b>; every CLOCK pushes it in. <i>Hint: the first bit you push ends up on the far right.</i></p>
+    <div class="row" style="gap:20px;align-items:flex-end">${lever(sh.s,"serial in","sh.s^=1;Snd.click();shui()",String(sh.s))}
+     <div><div class="conveyor">${bulbs(sh.reg)}</div><div class="mut mono" style="margin-top:4px">target ${sh.T} &middot; pulses used: ${sh.pulses}</div></div>
+     ${push("sck","","CLOCK","shClk()")}<button class="sm" onclick="sh.reg='00000000';sh.pulses=0;shui()">clear</button></div>`;
+  }
+}
+function shClk(){
+  if(sh.ph==0){
+    const want=sh.bitsIn[sh.i]+sh.reg.slice(0,7);
+    if(sh.pred.join("")==want){sh.reg=want;sh.i++;sh.pred=Array(8).fill(0);Snd.tick();shui();say("Correct! Everything slid right, new bit on the left.",true)}
+    else say("The belt didn't match your prediction. New bit goes on the <b>left</b>, every other bit moves right by one, and the last bit falls off.",false);
+  }else{
+    sh.reg=sh.s+sh.reg.slice(0,7);sh.pulses++;Snd.tick();shui();
+    if(sh.reg==sh.T)pass(2,`Loaded ${sh.T} in ${sh.pulses} pulses. That's how serial data gets into a register!`);
+  }
+}
+
+// ================= MISSION 4: ROM pegboard =================
+let rom={};
+const F=[[0,1,4,5,6,7],[0,1,2,3],[3,4,5,6,7]];
+function m4(){
+  rom={g:Array.from({length:8},()=>[0,0,0]),x:0,y:0,z:0};
+  $("#app").innerHTML=`<div class="card"><h2>Mission 4: the ROM pegboard</h2>
+  <p>A ROM is a <b>decoder</b> (the address switches light exactly one row) feeding <b>OR gates</b> (every peg on a lit row turns its output LED on). <b>Push brass pegs into the holes</b> so the 8&times;3 ROM implements:</p>
+  <p class="mono">F1 = x&prime;y&prime; + x = &Sigma;m(0,1,4,5,6,7) &nbsp;&nbsp; F2 = x&prime; = &Sigma;m(0,1,2,3) &nbsp;&nbsp; F3 = x + yz = &Sigma;m(3,4,5,6,7)</p>
+  <div id="romui"></div><div class="row" style="margin-top:10px"><button class="ok" onclick="chk4()">Test the ROM</button></div>
+  <hr><p><b>Capacity check:</b> an 8&nbsp;MB ROM with 8-bit words has 2<sup>23</sup> words. How many address lines?
+  <select id="al"><option value="">?</option><option>8</option><option>20</option><option>23</option><option>24</option></select> <button class="sm" onclick="chk4b()">Check</button></p></div>`;
+  romui();say("Each row is one <b>minterm</b>. Put a peg where that minterm belongs to that output.","think");
+}
+function romui(){
+  const addr=rom.x<<2|rom.y<<1|rom.z;
+  let t=`<div class="wood"><div class="row" style="align-items:flex-end;gap:24px"><div class="board" style="padding:10px 14px"><div class="silk">ADDRESS</div>${lever(rom.x,"x","rom.x^=1;Snd.click();romui()")}${lever(rom.y,"y","rom.y^=1;Snd.click();romui()")}${lever(rom.z,"z","rom.z^=1;Snd.click();romui()")}<div class="cap">address ${addr}</div></div>
+  <table class="rom" style="background:#00000022;border-radius:12px;color:#fff"><tr><th></th><th>decoder</th><th>xyz</th><th>F1</th><th>F2</th><th>F3</th></tr>`;
+  for(let m=0;m<8;m++)t+=`<tr class="${m==addr?'act':''}" style="${m==addr?'color:var(--ink)':''}"><td class="mono">m${m}</td><td>${led(m==addr,"y")}</td><td class="mono">${b(m,3)}</td>${[0,1,2].map(f=>`<td><span class="hole ${rom.g[m][f]?'on':''}" onclick="rom.g[${m}][${f}]^=1;Snd.click();romui()"></span></td>`).join("")}</tr>`;
+  const w=rom.g[addr];
+  t+=`<tr><td colspan="3" style="text-align:right">OUTPUT LEDs &rarr;</td>${w.map((v,f)=>`<td><div class="ledlab" style="color:#fff">${led(v,"g")}F${f+1}</div></td>`).join("")}</tr></table></div></div>`;
+  $("#romui").innerHTML=t;
+}
+function chk4(){
+  const bad=[];for(let m=0;m<8;m++)for(let f=0;f<3;f++)if(rom.g[m][f]!=(F[f].includes(m)?1:0))bad.push(`F${f+1} at m${m}`);
+  bad.length?say(`${bad.length} peg(s) wrong, for example <b>${bad[0]}</b>. A peg means "this decoder row feeds that OR gate".`,false):pass(3,"ROM programmed! A ROM is just a decoder plus OR gates.");
+}
+function chk4b(){$("#al").value==23?say("Correct: 2<sup>23</sup> words need <b>23</b> address lines.",true):say("2<sup>k</sup> words need k lines, and 8 MB = 2<sup>23</sup> bytes.",false)}
+
+// ================= MISSION 5: traffic light =================
+let tl={};
+function m5(){
+  tl={g:[[0,0,0],[0,0,0],[0,0,0],[0,0,0]],c:0,run:null};
+  $("#app").innerHTML=`<div class="card"><h2>Boss: the traffic-light controller</h2>
+  <p>A <b>2-bit counter</b> (Mission 2) counts 00&rarr;01&rarr;10&rarr;11 and feeds the <b>address</b> of a 4&times;3 <b>pegboard ROM</b> (Mission 4). The ROM word drives the lights <b>R Y G</b>.<br>
+  Program it: <b>00 = Green</b>, <b>01 = Yellow</b>, <b>10 = Red</b>, <b>11 = Red + Yellow</b> (get ready to go).</p><div id="tlui"></div></div>`;
+  tlui();say("Peg the right lights into each address, then press <b>CLOCK</b> and watch the cycle.","think");
+}
+function tlui(){
+  const w=tl.g[tl.c];
+  let t=`<div class="wood"><div class="row" style="align-items:flex-end;gap:26px">
+  <table class="rom" style="background:#00000022;border-radius:12px;color:#fff"><tr><th>counter</th><th>R</th><th>Y</th><th>G</th></tr>`;
+  for(let a=0;a<4;a++)t+=`<tr class="${a==tl.c?'act':''}" style="${a==tl.c?'color:var(--ink)':''}"><td class="mono">${b(a,2)}</td>${[0,1,2].map(f=>`<td><span class="hole ${tl.g[a][f]?'on':''}" onclick="tl.g[${a}][${f}]^=1;Snd.click();tlui()"></span></td>`).join("")}</tr>`;
+  t+=`</table>
+  <div class="board" style="padding:10px 14px"><div class="silk">COUNTER</div><div class="row" style="gap:12px">${seg(tl.c)}<div>${push("tk","y","CLOCK","tlTick()")}</div>${lever(!!tl.run,"auto","tlAuto()")}</div></div>
+  <div class="pole"><span class="light r ${w[0]?'on':''}"></span><span class="light y ${w[1]?'on':''}"></span><span class="light g ${w[2]?'on':''}"></span></div></div>
+  <div style="margin-top:12px"><button class="ok" onclick="tlChk()">Check my ROM</button></div></div>`;
+  $("#tlui").innerHTML=t;
+}
+function tlTick(){tl.c=(tl.c+1)&3;Snd.tick();tlui()}
+function stopAuto(){if(tl&&tl.run){clearInterval(tl.run);tl.run=null}}
+function tlAuto(){if(tl.run){stopAuto()}else tl.run=setInterval(()=>{if(mi!=4){stopAuto();return}tl.c=(tl.c+1)&3;Snd.tick();tlui()},1000);tlui()}
+function tlChk(){
+  const want=[[0,0,1],[0,1,0],[1,0,0],[1,1,0]],bad=want.findIndex((w,i)=>w.join()!=tl.g[i].join());
+  bad>=0?say(`Address <b>${b(bad,2)}</b> isn't right yet.`,false):pass(4,"Shipped! A counter (sequential) feeding a ROM (decoder + OR gates) = a working controller. Every unit, one chip.");
+}
+tabs();go(0);
+</script></body></html>

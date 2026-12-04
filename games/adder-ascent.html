@@ -1,0 +1,229 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Adder Ascent - CLDD Game 2</title><link rel="stylesheet" href="styles.css">
+<style>.tower{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px}
+.floorbtn{text-align:left;padding:14px;border-radius:6px;background:var(--panel2)}
+.floorbtn .em{font-size:34px;line-height:1}
+.prog{height:8px;background:var(--ink);border:1px solid var(--line2);border-radius:4px;overflow:hidden;margin:8px 0}
+.prog i{display:block;height:100%;background:var(--green);box-shadow:0 0 8px var(--green);transition:.3s}
+.ticket{display:inline-block;background:#3a2e0e;color:var(--yellow);border:1px solid #6b5416;border-radius:4px;padding:6px 16px;font:700 26px Consolas,monospace}
+.dip{display:inline-flex;gap:2px;padding:10px 12px 6px;background:#0e2a22;border:1px solid #1f6b52;border-radius:6px}
+.dip .w{font:700 12px Consolas;text-align:center;color:var(--teal)}
+.cols{display:inline-grid;gap:8px;align-items:center;margin:8px 0}
+.cols input{width:50px;text-align:center;font:700 20px Consolas,monospace}
+.lab{font:700 12px Consolas,monospace;color:var(--mut);text-align:right;padding-right:6px}
+.marble{width:44px;height:44px;border-radius:50%;border:2px dashed var(--line2);cursor:pointer;display:flex;align-items:center;justify-content:center;font-size:22px;background:var(--panel2);user-select:none;color:var(--mut)}
+.marble.on{border:2px solid var(--blue);background:radial-gradient(circle at 35% 30%,#bdeaff,#38bdf8 60%,#0b6a99);box-shadow:0 0 14px #38bdf888}
+.digit{font:700 26px Consolas,monospace;text-align:center;width:50px}
+.steprow{margin:8px 0;display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.steprow label{min-width:240px;font-weight:600}
+.steprow input{width:170px;font:700 18px Consolas,monospace}
+.mirror{height:8px;background:repeating-linear-gradient(90deg,#1f6f99 0 14px,var(--panel2) 14px 28px);border:1px solid var(--line2);border-radius:4px;margin:6px 0;text-align:center}
+.fachip{display:inline-block;vertical-align:top;text-align:center;margin:0 4px}
+.wire{display:inline-block;width:34px;height:6px;border-radius:3px;background:#3a4968;vertical-align:middle;margin-top:-6px}
+.wire.on{background:var(--purple);box-shadow:0 0 10px var(--purple)}
+</style></head><body>
+<header class="top"><a href="index.html">&larr; Games</a><h1>ADDER ASCENT</h1><span class="pill">Game 2 &middot; number systems &rarr; adder hardware</span><span class="sp"></span><span id="sc" class="stars" style="font-size:20px"></span></header>
+<div class="wrap" id="app"></div>
+<script src="common.js"></script>
+<script>
+const R=(a,b)=>a+Math.floor(Math.random()*(b-a+1));
+let score=0,floor=0,round=0,cur=null;
+const FLOORS=[
+ {em:"⛺",name:"1. Base Camp",desc:"Flip real DIP switches to build numbers in binary, octal and hex",n:5},
+ {em:"🕳️",name:"2. Carry Cave",desc:"Add in any base. Drop a marble for every carry",n:4},
+ {em:"🪞",name:"3. Mirror Maze",desc:"Complements: how computers store negatives",n:5},
+ {em:"🏭",name:"4. The Foundry",desc:"Build the adder chip yourself",n:5}
+];
+const b2=(v,n=8)=>v.toString(2).padStart(n,"0");
+function menu(){
+  $("#sc").textContent="★ "+score;
+  $("#app").innerHTML=`<div class="card tint"><h2>&#127970; The tower</h2><p>You only climb by doing arithmetic <b>the way a computer does</b>. On floor 4 you build the very machine that does it for you. (All floors are open in this prototype.)</p>
+  <div class="tower">${FLOORS.map((f,i)=>`<button class="floorbtn" onclick="startFloor(${i})"><div class="em">${f.em}</div><b style="font-size:18px">${f.name}</b><br><span class="mut">${f.desc}</span></button>`).join("")}</div></div>`;
+  Volt.say("Welcome to the tower! I'll be your guide. Pick a floor.","happy");
+}
+function startFloor(f){floor=f;round=0;nextRound()}
+function frame(inner){
+  const f=FLOORS[floor];$("#sc").textContent="★ "+score;
+  $("#app").innerHTML=`<div class="card"><div class="row"><h2 style="margin:0">${f.em} ${f.name}</h2><span class="pill">round ${round+1} / ${f.n}</span><span class="sp"></span><button class="sm" onclick="menu()">Tower</button></div>
+  <div class="prog"><i style="width:${round/f.n*100}%"></i></div>${inner}</div>`;
+}
+function msg(t,ok){Volt.say(t,ok?"happy":"sad")}
+function good(t){score++;$("#sc").textContent="★ "+score;msg(t+" <b>+1 ★</b>",true);confetti(40);setTimeout(()=>{round++;nextRound()},1400)}
+function nextRound(){
+  if(round>=FLOORS[floor].n){
+    $("#app").innerHTML=`<div class="card"><h2>🎉 ${FLOORS[floor].name} cleared!</h2><p class="stars" style="font-size:30px">★ ${score}</p>
+    <div class="row">${floor<3?`<button class="pri" onclick="startFloor(${floor+1})">Climb to the next floor &rarr;</button>`:`<span class="good">You reached the top! Now you know why a computer can subtract using only an adder.</span>`}<button onclick="startFloor(${floor})">Replay floor</button><button onclick="menu()">Tower</button></div></div>`;
+    confetti(200);return;
+  }
+  [f1,f2,f3,f4][floor]();
+}
+// ======= shared prop: DIP switch bank =======
+let bits=[0,0,0,0,0,0,0,0],target=0;
+function dipHTML(editable=true,lab=true){
+  const w=[128,64,32,16,8,4,2,1];
+  return `<div class="dip" id="dip">${bits.map((b,i)=>`<div><div class="lever ${b?'on':''}" style="margin:0 3px" onclick="${editable?`tb(${i})`:''}"><div class="slot"><div class="knob"></div></div></div>${lab?`<div class="w">${w[i]}</div>`:""}</div>`).join("")}</div>`;
+}
+const bval=()=>bits.reduce((a,b,i)=>a+b*(128>>i),0);
+function tb(i){bits[i]^=1;Snd.click();$("#dip").outerHTML=dipHTML();upd()}
+function upd(){const e=$("#live");if(e)e.innerHTML=seg(bval(),3)+`<span class="mut mono"> &nbsp;= ${b2(bval())}</span>`}
+// ================= FLOOR 1 =================
+function f1(){
+  const type=round%3;bits=Array(8).fill(0);
+  if(type==0){
+    target=R(5,255);
+    frame(`<p>The client's order ticket says: <span class="ticket">${target}</span> Flip the DIP switches (each switch is worth its printed weight) until the display matches.</p>${dipHTML()}<p><b>Your display:</b> <span id="live"></span></p><button class="pri" onclick="chk1a()">Submit</button>`);upd();
+    Volt.say("Each switch adds its weight when it's <b>up</b>. Think: 128 + 64 + ...","think");
+  }else if(type==1){
+    target=R(16,255);
+    frame(`<p>The board below is showing a byte. Group the switches in <b>4s</b>. Each group of 4 is one <b>hex digit</b>. What hex number is it?</p>
+    <div id="dip">${(()=>{bits=b2(target).split("").map(Number);const h=dipHTML(false);bits=Array(8).fill(0);return h})()}</div>
+    <div class="row" style="margin-top:12px"><input id="hx" type="text" maxlength="2" style="width:90px;font:800 24px Consolas" placeholder="??"><span class="mut">hex</span><button class="pri" onclick="chk1b()">Submit</button></div>
+    <details style="margin-top:8px"><summary class="mut">Nibble cheat sheet</summary><span class="mono">0=0000 1=0001 2=0010 3=0011 4=0100 5=0101 6=0110 7=0111<br>8=1000 9=1001 A=1010 B=1011 C=1100 D=1101 E=1110 F=1111</span></details>`);
+    Volt.say("Left 4 switches = first hex digit, right 4 = second.","think");
+  }else{
+    const o=R(8,63);target=o;
+    frame(`<p>Order ticket (octal): <span class="ticket">${o.toString(8)}<sub>8</sub></span> Each octal digit is <b>3 bits</b> (e.g. 5 = 101). Set the switches to this number.</p>${dipHTML()}<p><b>Your display:</b> <span id="live"></span></p><button class="pri" onclick="chk1a()">Submit</button>`);upd();
+    Volt.say("Write each octal digit as 3 bits, then line them up on the right.","think");
+  }
+}
+function chk1a(){bval()==target?good("Correct!"):msg("Your switches total <b>"+bval()+"</b>. Add up the weights of the switches that are up.",false)}
+function chk1b(){$("#hx").value.trim().toUpperCase()==target.toString(16).toUpperCase()?good("Correct: "+target.toString(16).toUpperCase()):msg("Check each 4-switch group separately.",false)}
+// ================= FLOOR 2 =================
+function f2(){
+  const bases=[2,8,10,16],base=bases[round%4],len=base==2?6:4,max=Math.pow(base,len)-1;
+  const a=R(Math.floor(max/4),Math.floor(max*0.7)),b=R(Math.floor(max/4),Math.floor(max*0.7));
+  const sa=a.toString(base).toUpperCase().padStart(len,"0"),sb=b.toString(base).toUpperCase().padStart(len,"0");
+  const sum=(a+b).toString(base).toUpperCase().padStart(len+1,"0"),car=[];let c=0;
+  for(let i=len-1;i>=0;i--){const t=parseInt(sa[i],base)+parseInt(sb[i],base)+c;c=t>=base?1:0;car[i]=c}
+  cur={sum,car,len,base,A:sa,B:sb,vals:[],mar:Array(len).fill(0)};
+  frame(`<p>Add in <b style="color:#d96a00">base ${base}</b>. Work right to left. If a column adds up to <b>${base} or more</b>, subtract ${base}, write the rest, and <b>drop a marble</b> 🔵 in the cave above the next column.</p><div id="cave"></div><button class="pri" onclick="chk2()">Check</button>`);
+  caveDraw();
+  Volt.say(`In base ${base} the digits go up to <b>${base==16?"F":base-1}</b>. Past that you carry!`,"think");
+}
+function caveDraw(){
+  const {len}=cur;
+  for(let i=0;i<=len;i++){const e=$("#s"+i);if(e)cur.vals[i]=e.value}
+  let g=`<div class="cols" style="grid-template-columns:70px repeat(${len+1},54px)">`;
+  g+=`<div class="lab">marbles</div>`+Array.from({length:len+1},(_,i)=>i==len?`<div></div>`:`<div class="marble ${cur.mar[i]?'on':''}" onclick="cur.mar[${i}]^=1;Snd.click();caveDraw()"></div>`).join("");
+  g+=`<div class="lab"></div><div></div>`+[...cur.A].map(x=>`<div class="digit">${x}</div>`).join("");
+  g+=`<div class="lab">+</div><div></div>`+[...cur.B].map(x=>`<div class="digit">${x}</div>`).join("");
+  g+=`<div class="lab">sum</div>`+Array.from({length:len+1},(_,i)=>`<input id="s${i}" maxlength="1" value="${cur.vals[i]||''}">`).join("")+`</div>`;
+  $("#cave").innerHTML=g;
+}
+function chk2(){
+  const {sum,car,len,base}=cur;let ok=true;
+  for(let i=0;i<=len;i++)if(($("#s"+i).value||"0").toUpperCase()!==sum[i])ok=false;
+  for(let i=0;i<len;i++)if((cur.mar[i]?1:0)!==car[i])ok=false;
+  ok?good("Perfect carries in base "+base+"!"):msg("Something's off. Re-add column by column from the right, and check each marble.",false);
+}
+// ================= FLOOR 3 =================
+function f3(){
+  const t=round;
+  if(t==0){
+    const v=R(10,240);target=(~v)&255;cur={v};bits=b2(v).split("").map(Number);
+    frame(`<p>The <b>1's complement</b> of a number is its mirror image: every 1 becomes 0 and every 0 becomes 1. Here's your number as LEDs. Flip the switches below to build its mirror image!</p>
+    <div class="row">${b2(v).split("").map(x=>`<div class="ledlab">${led(+x,"y")}${x}</div>`).join("")}</div><div class="mirror">&#129694; mirror</div>${dipHTML(true,false)}<br><button class="pri" onclick="chk3a()">Submit</button>`);
+    Volt.say("Original on top, its reflection below. Flip each switch.","think");
+  }else if(t==1){
+    const v=R(10,120);cur={ans:b2((256-v)&255)};
+    frame(`<p>Find the <b>2's complement</b> of <span class="ticket">${b2(v)}</span> (that's &minus;${v}). Recipe: <b>flip every bit, then add 1</b>.</p>
+    <div class="row"><input id="a1" type="text" maxlength="8" style="width:190px;font:800 22px Consolas" placeholder="8 bits"><button class="pri" onclick="chk3b()">Submit</button></div>`);
+    Volt.say("Mirror it first (1's complement), then add one.","think");
+  }else if(t==2||t==3){
+    const p=R(100,250),q=R(20,p-5),qc=b2((256-q)&255),full=p+((256-q)&255);cur={qc,full:full.toString(2).padStart(9,"0"),res:b2(p-q)};
+    frame(`<p>Computers can't subtract, so they <b>add the mirror image</b>. Do it: <span class="ticket">${b2(p)} &minus; ${b2(q)}</span> (${p} &minus; ${q}).</p>
+    <div class="steprow"><label>1. 2's complement of the bottom number</label><input id="x1" type="text" maxlength="8"></div>
+    <div class="steprow"><label>2. Add it to the top number (9 bits!)</label><input id="x2" type="text" maxlength="9"></div>
+    <div class="steprow"><label>3. Throw away the overflow bit (8 bits left)</label><input id="x3" type="text" maxlength="8"></div>
+    <button class="pri" onclick="chk3c()">Submit</button>`);
+    Volt.say("Three moves: <b>complement, add, discard the extra bit</b>.","think");
+  }else{
+    frame(`<p>Zero is supposed to be unique... but is it? How many different bit patterns mean zero in each system?</p>
+    <table class="tt"><tr><th></th><th>Sign-magnitude</th><th>1's complement</th><th>2's complement</th></tr>
+    <tr><td>zeros</td>${[0,1,2].map(i=>`<td><select id="z${i}"><option value="">?</option><option>1</option><option>2</option></select></td>`).join("")}</tr></table>
+    <p style="font-size:30px">&#128123; +0 &nbsp; &#128123; &minus;0 &nbsp; <span style="font-size:15px">Which systems are haunted by two zeros?</span></p><button class="pri" onclick="chk3d()">Submit</button>`);
+  }
+}
+function chk3a(){bval()==target?good("1's complement = flip every bit."):msg("Every 0 must become 1 and every 1 must become 0.",false)}
+function chk3b(){$("#a1").value.trim()==cur.ans?good("2's complement = 1's complement + 1."):msg("Flip all the bits, then add 1. Expected 8 bits.",false)}
+function chk3c(){
+  const v1=$("#x1").value.trim(),v2=$("#x2").value.trim(),v3=$("#x3").value.trim();
+  if(v1!=cur.qc)return msg("Step 1: flip all bits of the bottom number, then add 1.",false);
+  if(v2!=cur.full)return msg("Step 2: add the two numbers; you'll get a 9th bit on the left.",false);
+  if(v3!=cur.res)return msg("Step 3: in 2's complement the overflow bit is simply discarded. Keep the last 8 bits.",false);
+  good("Subtraction using only addition. That's how real CPUs do it!");
+}
+function chk3d(){const w=[2,2,1];for(let i=0;i<3;i++)if($("#z"+i).value!=w[i])return msg("Only 2's complement has a single zero.",false);good("Right: 2's complement is unambiguous.")}
+// ================= FLOOR 4 =================
+const GATES={AND:(a,b)=>a&b,OR:(a,b)=>a|b,XOR:(a,b)=>a^b,NAND:(a,b)=>1^(a&b),NOR:(a,b)=>1^(a|b),XNOR:(a,b)=>1^(a^b)};
+const gsel=id=>`<select id="${id}"><option value="">gate?</option>${Object.keys(GATES).map(g=>`<option>${g}</option>`).join("")}</select>`;
+function f4(){
+  if(round==0){
+    frame(`<p><b>Half adder.</b> Adds two bits X and Y. Plug the right chip into each socket.</p>
+    <div class="row"><table class="tt"><tr><th>X</th><th>Y</th><th>Carry</th><th>Sum</th></tr><tr><td>0</td><td>0</td><td>0</td><td>0</td></tr><tr><td>0</td><td>1</td><td>0</td><td>1</td></tr><tr><td>1</td><td>0</td><td>0</td><td>1</td></tr><tr><td>1</td><td>1</td><td>1</td><td>0</td></tr></table>
+    <div class="board"><div class="silk">HALF ADDER</div><span class="ic"><span class="notch"></span><b>SUM</b>X ${gsel("g1")} Y</span><span class="ic"><span class="notch"></span><b>CARRY</b>X ${gsel("g2")} Y</span></div></div>
+    <button class="pri" onclick="chk4a()">Power it on</button>`);
+    Volt.say("Look at the <b>Sum</b> column: when is it 1? And the <b>Carry</b>?","think");
+  }else if(round==1){
+    frame(`<p><b>Full adder</b> from two half adders and one more gate. Inputs X, Y and Carry-in.</p>
+    <div class="board"><div class="silk">FULL ADDER = 2 HALF ADDERS + 1 GATE</div>
+    <span class="ic"><span class="notch"></span><b>HA 1</b>s1 = X ${gsel("h1")} Y<br>c1 = X ${gsel("h2")} Y</span>
+    <span class="ic"><span class="notch"></span><b>HA 2</b>Sum = s1 ${gsel("h3")} Cin<br>c2 = s1 ${gsel("h4")} Cin</span>
+    <span class="ic"><span class="notch"></span><b>FINAL</b>Cout = c1 ${gsel("h5")} c2</span></div>
+    <p class="mut">Target: Sum = X&oplus;Y&oplus;Cin, Cout = XY + XCin + YCin. All 8 rows get tested.</p>
+    <button class="pri" onclick="chk4b()">Power it on</button><div id="tbl"></div>`);
+    Volt.say("The final carry is 1 if <b>either</b> half adder produced a carry.","think");
+  }else if(round==2){
+    ripple({a:[0,0,0,0],b:[0,0,0,0],sub:0,task:"Set A = 0110 (6) and B = 0111 (7), SUBTRACT off. The adder must show 1101 (13).",chk:s=>s.a==6&&s.b==7&&!s.sub});
+  }else if(round==3){
+    ripple({a:[0,0,0,0],b:[0,0,0,0],sub:0,task:"Now SUBTRACT: set A = 1011 (11), B = 0110 (6) and turn the SUBTRACT lever on. The same adder (B inverted, Cin = 1) must show 0101 (5).",chk:s=>s.a==11&&s.b==6&&s.sub});
+  }else{cur={i:0,qs:[[9,8],[5,3],[15,1]]};dragon()}
+}
+function chk4a(){$("#g1").value=="XOR"&&$("#g2").value=="AND"?good("Sum is XOR, Carry is AND."):msg("Sum is 1 when exactly one input is 1. Carry is 1 only when both are.",false)}
+function chk4b(){
+  const g=id=>GATES[$("#"+id).value];
+  if(["h1","h2","h3","h4","h5"].some(i=>!$("#"+i).value))return msg("Plug a chip into every socket.",false);
+  let ok=true,t=`<table class="tt"><tr><th>X</th><th>Y</th><th>Cin</th><th>Sum</th><th>Cout</th><th>expected</th><th></th></tr>`;
+  for(let m=0;m<8;m++){
+    const x=m>>2&1,y=m>>1&1,c=m&1,s1=g("h1")(x,y),c1=g("h2")(x,y),sum=g("h3")(s1,c),c2=g("h4")(s1,c),co=g("h5")(c1,c2);
+    const es=x^y^c,ec=(x+y+c)>=2?1:0,r=sum==es&&co==ec;if(!r)ok=false;
+    t+=`<tr class="${r?'okr':'err'}"><td>${x}</td><td>${y}</td><td>${c}</td><td>${sum}</td><td>${co}</td><td>${es} ${ec}</td><td>${r?"✔":"✘"}</td></tr>`;
+  }
+  $("#tbl").innerHTML=t+"</table>";
+  ok?good("Full adder built from two half adders and an OR."):msg("Some rows fail. HA = XOR (sum) + AND (carry); final carry should be 1 if EITHER half adder carried.",false);
+}
+let rip=null;
+function ripple(o){
+  rip={a:[...o.a],b:[...o.b],sub:o.sub,o};
+  frame(`<p>${o.task}</p><div id="rp"></div><button class="pri" onclick="chkRip()">Check my setting</button>`);drawRip();
+  Volt.say("Flip the levers and watch the carries ripple from right to left.","think");
+}
+const rv=a=>a.reduce((x,y)=>x*2+y,0);
+function drawRip(){
+  const {a,b,sub}=rip;let c=sub?1:0;const cells=[];
+  for(let i=3;i>=0;i--){const bb=sub?1-b[i]:b[i],s=a[i]^bb^c,co=(a[i]+bb+c)>=2?1:0;cells[i]={x:a[i],y:bb,cin:c,s,co};c=co}
+  const sv=cells.map(c=>c.s);
+  let h=`<div class="board"><div class="silk">4-BIT RIPPLE ADDER ${sub?"(SUBTRACT MODE: B inverted, Cin = 1)":""}</div><div class="row" style="align-items:flex-start;flex-wrap:nowrap;gap:0">`;
+  for(let i=0;i<4;i++){
+    h+=`<div class="fachip">${lever(a[i],"A"+(3-i),`rip.a[${i}]^=1;Snd.click();drawRip()`)}${lever(b[i],"B"+(3-i),`rip.b[${i}]^=1;Snd.click();drawRip()`,sub?"inverted":"")}
+    <div class="ic" style="margin:16px 0 18px"><span class="notch"></span><b>FULL ADDER</b>${cells[i].x}+${cells[i].y}+${cells[i].cin}</div><div class="ledlab">${led(cells[i].s,"")}<span>S${3-i}=${cells[i].s}</span></div></div>`;
+    if(i<3)h+=`<div style="margin-top:150px" class="fachip"><span class="wire ${cells[i+1].co?'on':''}"></span><div class="ledlab" style="color:#fff">carry</div></div>`;
+  }
+  h+=`<div class="fachip" style="margin-left:6px"><div style="height:62px"></div><div class="ledlab" style="margin-top:84px"><span class="wire ${cells[0].co?'on':''}"></span>${led(cells[0].co,"y")}<span>Cout</span></div></div></div>
+  <div class="row" style="margin-top:6px">${lever(sub,"SUBTRACT","rip.sub^=1;Snd.click();drawRip()")}<div><div class="silk">RESULT</div>${seg(rv(sv),2)}</div><span class="mono">= ${sv.join("")}${cells[0].co?" &nbsp;carry-out 1":""}</span><span class="mono" style="color:#fff">A = ${rv(a)}, B = ${rv(b)}</span></div></div>`;
+  $("#rp").innerHTML=h;
+}
+function chkRip(){rip.o.chk({a:rv(rip.a),b:rv(rip.b),sub:rip.sub})?good("The same four full adders did it. That's why 2's complement exists!"):msg("Not yet: "+rip.o.task,false)}
+function dragon(){
+  const [a,b]=cur.qs[cur.i];
+  frame(`<p>&#128009; <b>The Overflow Dragon</b> guards the exit. A 4-bit adder adds <span class="ticket">${b2(a,4)} + ${b2(b,4)}</span> (${a} + ${b}).<br>Will a <b>carry-out</b> (a 5th bit) fire, meaning the answer no longer fits in 4 bits?</p>
+  <div class="row"><button class="pri" onclick="ans(1)">Yes: carry-out = 1</button><button onclick="ans(0)">No: it fits</button></div><p class="mut">Question ${cur.i+1} of 3</p>`);
+}
+function ans(v){
+  const [a,b]=cur.qs[cur.i];
+  if(v!=((a+b)>15?1:0))return msg(`${a}+${b} = ${a+b}, and 4 bits hold at most 15.`,false);
+  cur.i++;if(cur.i<3){msg("Right!",true);setTimeout(dragon,900)}else good("Dragon tamed. 🐉");
+}
+menu();
+</script></body></html>

@@ -1,0 +1,633 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Spec2Silicon - CLDD Game 1</title><link rel="stylesheet" href="styles.css">
+<style>
+.kgrid{display:inline-grid;gap:5px;margin:10px 0}
+.kh{display:flex;align-items:center;justify-content:center;font:700 13px Consolas,monospace;color:var(--blue);min-width:34px}
+.kc{width:76px;height:62px;border-radius:6px;border:1px solid var(--line2);background:var(--panel2);color:var(--mut);position:relative;cursor:pointer;display:flex;align-items:center;justify-content:center;font:700 24px Consolas,monospace;user-select:none;transition:.12s}
+.kc:hover{border-color:var(--blue)}
+.kc .mn{position:absolute;top:2px;left:6px;font:600 10px Consolas,monospace;color:var(--mut)}
+.kc.sel{outline:2px solid var(--pink);outline-offset:2px}
+.kc.v1{background:#12301f;color:var(--green);border-color:#1f6b3d}.kc.vd{background:#261f45;color:var(--purple);border-color:#4b3f8a}.kc.v0{background:var(--panel2);color:#4a5775}
+.chip{display:inline-flex;align-items:center;gap:8px;padding:3px 12px;border-radius:4px;border:1px solid var(--line2);margin:3px;font:700 14px Consolas,monospace;background:var(--panel2)}
+.chip i{width:12px;height:12px;border-radius:2px;display:inline-block}
+.chip b{cursor:pointer;color:var(--red)}
+.tile{display:inline-block;padding:2px 10px;margin:2px;border-radius:4px;background:#3a2e0e;color:var(--yellow);border:1px solid #6b5416;font:700 14px Consolas,monospace}
+.cases{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:12px}
+.case{text-align:left;padding:12px 14px;border-radius:6px;background:var(--panel2);display:block}
+.case .ic2{font-size:34px;line-height:1}
+.case.mys{background:#0a0d14;border-style:dashed}
+.case .stars{font-size:16px}
+.tabsb{display:flex;gap:8px;margin:6px 0 10px}
+.tabsb button.cur{background:var(--blue);color:var(--ink);border-color:var(--blue)}
+.mtc{display:inline-block;margin:4px;text-align:center;line-height:1.1}
+.two{display:grid;grid-template-columns:1fr auto;gap:16px;align-items:start}
+@media(max-width:760px){.two{grid-template-columns:1fr}}
+
+/* ---- node editor (Upload Labs look) ---- */
+.edwrap{border:1px solid var(--line2);border-radius:8px;overflow:hidden;background:var(--ink)}
+.edhud{display:flex;gap:6px;align-items:center;padding:6px 10px;background:var(--panel);border-bottom:1px solid var(--line)}
+.edhud .hud{font:600 12px Consolas,monospace;color:var(--mut);letter-spacing:.08em}.edhud .hud b{color:var(--blue)}
+.edhud .sp{flex:1}
+.edmain{display:flex;height:470px}
+.edpal{width:158px;flex:none;background:var(--panel);border-right:1px solid var(--line);padding:8px;overflow:auto}
+.edpal h4{margin:0 0 6px;font:700 11px Consolas,monospace;letter-spacing:.14em;color:var(--mut)}
+.part{display:flex;align-items:center;gap:8px;width:100%;text-align:left;padding:6px 8px;margin:0 0 5px;background:var(--panel2);border:1px solid var(--line2);border-radius:4px;color:var(--tx);cursor:pointer;font:700 12px Consolas,monospace}
+.part:hover{border-color:var(--blue);background:var(--panel3)}
+.part i{width:10px;height:10px;border-radius:2px;flex:none}
+.part small{display:block;color:var(--mut);font-weight:400;font-size:11px}
+.edview{flex:1;position:relative;overflow:hidden;touch-action:none;cursor:grab;background-color:var(--ink);background-image:radial-gradient(circle,#26324a 1px,transparent 1.5px);background-size:22px 22px}
+#edworld{position:absolute;left:0;top:0;width:1040px;height:600px;transform-origin:0 0}
+.nd{position:absolute;background:var(--panel);border:1px solid var(--line2);border-radius:6px;box-shadow:0 6px 18px #0008;user-select:none;font:12px Consolas,monospace}
+.nd.sel{border-color:var(--blue);box-shadow:0 0 0 1px var(--blue),0 6px 18px #0008}
+.ndt{display:flex;align-items:center;gap:7px;height:26px;padding:0 8px;background:var(--panel3);border-radius:5px 5px 0 0;border-bottom:1px solid var(--line2);font:700 11px Consolas,monospace;letter-spacing:.08em;color:var(--tx);cursor:grab}
+.ndt .sp{flex:1}
+.ndi{width:9px;height:9px;border-radius:2px;display:inline-block}
+.ndx{cursor:pointer;color:var(--mut);font-size:15px;line-height:1;padding:0 2px}.ndx:hover{color:var(--red)}
+.ndr{display:flex;justify-content:space-between;align-items:center;height:24px;padding:0 10px;color:var(--mut)}
+.ndr b{color:var(--tx)}.ndr b.hi,.ndf .hi{color:var(--green)}
+.ndf{display:flex;justify-content:space-between;height:26px;align-items:center;padding:0 10px;border-top:1px solid var(--line);color:var(--mut);font-size:11px}
+.port{position:absolute;width:12px;height:12px;border-radius:50%;background:var(--ink);border:2px solid var(--line2);cursor:crosshair;z-index:3}
+.port.conn{border-color:#5b6b8f;background:#5b6b8f}
+.port.hi{border-color:var(--green);background:var(--green);box-shadow:0 0 8px var(--green)}
+.port.pend{border-color:var(--pink);background:var(--pink);box-shadow:0 0 8px var(--pink)}
+.port:hover{transform:scale(1.35)}
+.tgl{width:40px;height:20px;border-radius:10px;background:var(--panel3);border:1px solid var(--line2);position:relative;cursor:pointer}
+.tgl::after{content:"";position:absolute;top:2px;left:2px;width:14px;height:14px;border-radius:50%;background:var(--mut);transition:.15s}
+.tgl.on{background:#12301f;border-color:var(--green)}.tgl.on::after{left:22px;background:var(--green);box-shadow:0 0 8px var(--green)}
+.lamp{width:24px;height:24px;border-radius:50%;background:var(--panel3);border:2px solid var(--line2);display:inline-block}
+.lamp.on{background:var(--yellow);border-color:var(--yellow);box-shadow:0 0 16px var(--yellow)}
+.wf{fill:none;stroke-width:3;stroke-linecap:round}
+.wf.off{stroke:#3a4968}
+.wf.on{stroke:var(--green);stroke-dasharray:9 7;animation:flow .7s linear infinite}
+.wf.tmp{stroke:var(--pink);stroke-dasharray:4 5}
+.wg{fill:none;stroke:var(--green);stroke-width:8;opacity:.18;stroke-linecap:round}
+@keyframes flow{to{stroke-dashoffset:-16}}
+svg text{font-family:Consolas,monospace}
+</style></head><body>
+<header class="top"><a href="index.html">&larr; Games</a><h1>SPEC2SILICON</h1><span class="pill">Game 1 &middot; from a client's problem to a working circuit</span><span class="sp"></span><span id="tot" class="stars" style="font-size:20px"></span></header>
+<div class="wrap" id="app"></div>
+<script src="common.js"></script>
+<script>
+// ---------- Level data (all from the CLDD notes) ----------
+const LEVELS=[
+ {icon:"🏦",title:"Bank alarm",scene:"bank",vars:["A","B","C"],out:"F",ones:[3,5,6,7],dc:[],
+  brief:"A bank installs <b>3 movement sensors</b> (A, B, C). To stop false alarms from a single sensor (a cat!), the alarm F must ring only when <b>at least TWO sensors</b> fire together."},
+ {icon:"➗",title:"Remainder ÷ 4",scene:"octal",vars:["x","y","z"],out:"B",ones:[1,3,5,7],dc:[],
+  brief:"A circuit takes an <b>octal digit</b> (x y z in binary, 0-7) and outputs its <b>remainder when divided by 4</b> as two bits (A B). Design the LOW output bit <b>B</b>."},
+ {icon:"🔢",title:"Octal detector",scene:"detect",vars:["A","B","C"],out:"R",ones:[1,2,4,5,6],dc:[],
+  brief:"Build a circuit that lights R when the octal digit on the input (A B C) is <b>1, 2, 4, 5 or 6</b> and stays dark otherwise."},
+ {icon:"🎯",title:"Range 2 to 9",scene:"range",vars:["A","B","C","D"],out:"X",ones:[2,3,4,5,6,7,8,9],dc:[],
+  brief:"A 4-input circuit (A B C D) must output X = 1 only if the binary number formed is <b>between 2 and 9 inclusive</b>."},
+ {icon:"🥤",title:"Vending machine",scene:"vend",vars:["A","B","C","D"],out:"F",ones:[5,6,7,8,9],dc:[10,11,12,13,14,15],hasDC:true,
+  brief:"A vending machine reads a <b>BCD digit</b> (A B C D, 0-9) from its keypad and drops a free soda F when the digit is <b>5 or higher</b>. The codes 10-15 <b>never occur</b>, so the client doesn't care what F does for them: mark them <b>d</b>."},
+ {icon:"📦",title:"Mystery box A",scene:"box",mystery:true,vars:["A","B","C"],out:"L",ones:[1,2,4,7],dc:[],
+  brief:"Nobody wrote a spec! A <b>sealed black box</b> has 3 switches and 1 lamp. Flip the switches, watch the lamp, and <b>discover what it does</b>. Then rebuild it from gates."},
+ {icon:"🎁",title:"Mystery box B",scene:"box",mystery:true,vars:["A","B","C"],out:"L",ones:[1,3,5,6],dc:[],
+  brief:"Another sealed box. Same rules: <b>probe it, write down every row, then rebuild it</b> with as few gates as you can."}
+];
+
+const SEC2="Universal gates: NAND-only &amp; NOR-only",SEC3="Decoders &amp; multiplexers";
+LEVELS.push(
+ {sec:SEC2,icon:"🔁",kind:"lab",title:"NAND-only: NOT",scene:"lab",vars:["A"],out:"Y",ones:[0],dc:[],allowed:["NAND"],ideal:1,
+  brief:"Build a <b>NOT gate</b> (Y = A&prime;) using <b>only NAND gates</b>.",
+  lesson:"<b>NAND is universal.</b> Any other gate can be made from NAND alone. To make an inverter, <b>tie both inputs of a NAND together</b>: (A&middot;A)&prime; = A&prime;. (Or tie one input to logic 1.)",
+  hint:"Use ONE NAND. Connect switch A to <b>both</b> of its input dots, then connect its output to the lamp."},
+ {sec:SEC2,icon:"🔀",kind:"lab",title:"NAND-only: OR",scene:"lab",vars:["A","B"],out:"Y",ones:[1,2,3],dc:[],allowed:["NAND"],ideal:3,
+  brief:"Build an <b>OR gate</b> (Y = A + B) using <b>only NAND gates</b>.",
+  lesson:"DeMorgan to the rescue: <b>A + B = (A&prime;&middot;B&prime;)&prime;</b>. Invert each input with a NAND-inverter, then feed both into one more NAND.",
+  hint:"3 NANDs: two inverters (each NAND with its inputs tied to A, or to B) feeding a third NAND."},
+ {sec:SEC2,icon:"🧮",kind:"lab",title:"NAND-only: (A+B)C′",scene:"lab",vars:["A","B","C"],out:"Y",ones:[2,4,6],dc:[],allowed:["NAND"],ideal:4,
+  brief:"A circuit lights Y when either A or B is high <b>but C is low</b>: Y = (A + B)C&prime;. Build it with <b>NAND gates only</b>. (The class notes build it with 5, a straight gate-by-gate swap. Can you beat that?)",
+  lesson:"The direct swap needs 2 inverters + a NAND for A+B, 1 NAND for C&prime;, 1 to combine and 1 to invert. But <b>distribute first</b>: (A+B)C&prime; = AC&prime; + BC&prime;, a sum of products, so it is a <b>NAND-NAND</b> circuit. Only <b>4 gates</b>!",
+  hint:"NAND(C,C) = C&prime;. Then NAND(A,C&prime;) and NAND(B,C&prime;). Finally NAND those two results together."},
+ {sec:SEC2,icon:"🏦",kind:"lab",title:"NAND-NAND bank alarm",scene:"lab",vars:["A","B","C"],out:"F",ones:[3,5,6,7],dc:[],allowed:["NAND","NAND3"],ideal:4,
+  brief:"Re-build the <b>bank alarm</b> (alarm if at least 2 of 3 sensors fire, F = AB + BC + AC) as a <b>two-level NAND-NAND circuit</b>.",
+  lesson:"<b>Any sum-of-products is NAND-NAND:</b> replace every AND with a NAND and the final OR with a NAND. The two bubbles between the levels cancel (DeMorgan), so the function is unchanged. You may use 2- or 3-input NANDs.",
+  hint:"Three 2-input NANDs (AB, BC, AC), then ONE 3-input NAND combining all three."},
+ {sec:SEC2,icon:"🔽",kind:"lab",title:"NOR-only: AND",scene:"lab",vars:["A","B"],out:"Y",ones:[3],dc:[],allowed:["NOR"],ideal:3,
+  brief:"Build an <b>AND gate</b> (Y = A&middot;B) using <b>only NOR gates</b>.",
+  lesson:"NOR is universal too. <b>A&middot;B = (A&prime; + B&prime;)&prime;</b>. Invert each input with a NOR-inverter (tie its inputs together), then NOR them.",
+  hint:"3 NORs: NOR(A,A) and NOR(B,B) are the inverters; a third NOR takes both."},
+ {sec:SEC3,icon:"🧩",kind:"dec",title:"Decoder: full adder",scene:"fa",vars:["x","y","z"],out:"S",ones:[1,2,4,7],dc:[],
+  outs:[{name:"S",ones:[1,2,4,7],dc:[]},{name:"C",ones:[3,5,6,7],dc:[]}],allowed:["OR","OR3"],
+  brief:"Implement a <b>full adder</b> (it adds x + y + z, the carry-in being z) using a <b>3-to-8 decoder</b> and OR gates. S(x,y,z) = &Sigma;m(1,2,4,7) and C(x,y,z) = &Sigma;m(3,5,6,7).",
+  lesson:"A <b>decoder</b> turns an n-bit number into 2<sup>n</sup> lines and raises exactly <b>one</b> line D<sub>j</sub> (the one matching the input). So <b>any function = an OR of the decoder lines of its minterms</b>. No simplification needed!",
+  hint:"S needs D1, D2, D4, D7 ORed together (OR3 + OR, or use two ORs...). C needs D3, D5, D6, D7."},
+ {sec:SEC3,icon:"🧩",kind:"dec",title:"Decoder: Σ(1,2,4,5)",scene:"lab",vars:["A","B","C"],out:"F",ones:[1,2,4,5],dc:[],allowed:["OR","OR3"],
+  brief:"Implement <b>F(A,B,C) = &Sigma;m(1,2,4,5)</b> with a 3-to-8 decoder and OR gates.",
+  lesson:"Practice from the class sheet. Which decoder lines belong to F? OR them, wire to the lamp.",
+  hint:"OR together D1, D2, D4 and D5 (e.g. OR3 for three of them, then another OR)."},
+ {sec:SEC3,icon:"🧩",kind:"dec",title:"Decoder: 4-bit function",scene:"lab",vars:["A","B","C","D"],out:"F",ones:[0,1,3,4,8,9,15],dc:[],allowed:["OR","OR3"],
+  brief:"Hard mode! Implement <b>F(A,B,C,D) = &Sigma;m(0,1,3,4,8,9,15)</b> with a <b>4-to-16 decoder</b> and OR gates.",
+  lesson:"Same idea, bigger decoder: 16 lines. Seven lines to OR together: chain 3-input ORs.",
+  hint:"OR3(D0,D1,D3), OR3(D4,D8,D9), then OR3 of those two results and D15."},
+ {sec:SEC3,icon:"🎛️",kind:"mux",title:"MUX: Σ(1,3,5,6)",scene:"lab",vars:["A","B","C"],out:"F",ones:[1,3,5,6],dc:[],
+  brief:"Implement <b>F(A,B,C) = &Sigma;m(1,3,5,6)</b> with a single <b>4-to-1 multiplexer</b>. B and C drive the select lines; set each data input to 0, 1, A or A&prime;.",
+  lesson:"<b>Multiplexer trick:</b> a 2<sup>n-1</sup>-to-1 MUX needs only n-1 select lines. Let the first variable (A) be the <i>data</i>. For each select value, compare the function when A=0 and A=1: both 0 &rarr; <b>0</b>, both 1 &rarr; <b>1</b>, only A=1 &rarr; <b>A</b>, only A=0 &rarr; <b>A&prime;</b>."},
+ {sec:SEC3,icon:"🎛️",kind:"mux",title:"MUX: Σ(1,2,4,5)",scene:"lab",vars:["A","B","C"],out:"F",ones:[1,2,4,5],dc:[],
+  brief:"Another 4-to-1 MUX build: <b>F(A,B,C) = &Sigma;m(1,2,4,5)</b>, select lines B and C.",
+  lesson:"Same method. Row j pairs minterm j (A=0) with minterm j+4 (A=1)."},
+ {sec:SEC3,icon:"🎚️",kind:"mux",title:"MUX: 8-to-1 (4 variables)",scene:"lab",vars:["A","B","C","D"],out:"F",ones:[0,1,3,4,8,9,15],dc:[],
+  brief:"Hard mode: <b>F(A,B,C,D) = &Sigma;m(0,1,3,4,8,9,15)</b> with an <b>8-to-1 MUX</b>. Select lines B, C, D; data signal A.",
+  lesson:"Eight data inputs this time. Row j pairs minterm j (A=0) with minterm j+8 (A=1)."}
+);
+const bin=(v,n)=>v.toString(2).padStart(n,"0");
+const GT={
+ AND:{n:2,f:a=>a[0]&a[1],c:"#4cc9f0"},OR:{n:2,f:a=>a[0]|a[1],c:"#ffd166"},NOT:{n:1,f:a=>1-a[0],c:"#ff9f45"},
+ NAND:{n:2,f:a=>1-(a[0]&a[1]),c:"#a78bfa"},NOR:{n:2,f:a=>1-(a[0]|a[1]),c:"#ff6b9d"},XOR:{n:2,f:a=>a[0]^a[1],c:"#5ed48a"},
+ AND3:{n:3,f:a=>a[0]&a[1]&a[2],c:"#4cc9f0"},OR3:{n:3,f:a=>a[0]|a[1]|a[2],c:"#ffd166"},NAND3:{n:3,f:a=>1-(a[0]&a[1]&a[2]),c:"#a78bfa"}
+};
+const PAL=["#4cc9f0","#ff9f45","#5ed48a","#a78bfa","#ff5a5f","#ffd166","#2ec4b6","#ff6b9d"];
+let save=JSON.parse(localStorage.getItem("s2s2")||"{}");
+let L=null,st=null,wb=null;
+const gray=k=>k==1?[0,1]:[0,1,3,2];
+const lit=(v,b)=>b?v:v+"′";
+const sumStars=()=>Object.values(save).reduce((a,b)=>a+b,0);
+function award(s){if((save[L.i]||0)<s){save[L.i]=s;localStorage.setItem("s2s2",JSON.stringify(save))}$("#tot").textContent="★ "+sumStars()}
+
+function menuCases(){
+  const secs=[];LEVELS.forEach((l,i)=>{const sc=l.sec||"Core design: truth table to K-map";let g=secs.find(x=>x.s==sc);if(!g){g={s:sc,items:[]};secs.push(g)}g.items.push(i)});
+  const sub=l=>l.mystery?"no spec - discover it!":l.kind=="lab"?"parts: "+l.allowed.join(" / "):l.kind=="dec"?"decoder + OR gates":l.kind=="mux"?"multiplexer":l.vars.length+" inputs";
+  return secs.map(g=>`<h3 style="margin:18px 0 6px">${g.s}</h3><div class="cases">${g.items.map(i=>{const l=LEVELS[i];return `<button class="case ${l.mystery?'mys':''}" onclick="start(${i})"><div class="ic2">${l.icon}</div><b style="font-size:18px">${i+1}. ${l.title}</b><br><span class="${l.mystery?'':'mut'}">${sub(l)}</span><br><span class="stars">${"★".repeat(save[i]||0)}${"☆".repeat(3-(save[i]||0))}</span></button>`}).join("")}</div>`).join("");
+}
+function menu(){
+  L=null;$("#tot").textContent="★ "+sumStars();
+  $("#app").innerHTML=`<div class="card tint"><h2>&#128188; Pick a case file</h2>
+  <p>Every client sends a problem. You run the real design procedure: <b>probe &rarr; truth table &rarr; minterms &rarr; K-map &rarr; circuit &rarr; test</b>. You can let the K-map auto-draw your circuit, or <b>wire the gates yourself</b>. Fewer gates = more stars!</p>
+  ${menuCases()}</div>`;
+  Volt.say("Hi! I'm <b>Volt</b>. Pick a case file and let's design something real.","happy");
+}
+function start(i){
+  L=LEVELS[i];L.i=i;const n=L.vars.length;
+  st={step:0,table:Array(1<<n).fill(0),groups:[],sel:new Set(),hints:0,tries:0,inp:Array(n).fill(0),row:0,tab:"auto",mt:{phase:0,sel:new Set(),pol:{}}};
+  wb=null;st.showCase=false;st.mux={sel:{},bad:null};if(L.kind=="dec"&&!L.ideal)L.ideal=OUTS().reduce((a,o)=>a+Math.ceil((o.ones.length-1)/2),0);compOpt();render();
+  Volt.say(L.kind?"Read the brief and the lesson, then open the workshop. The <b>📜 button</b> re-opens the case any time.":L.mystery?"A mystery! Flip the switches and watch the lamp. Probe <b>every</b> combination.":"Read the brief carefully. The <b>inputs</b> and the <b>output</b> hide in the story.","think");
+}
+// ---------- minimization helpers ----------
+function implicants(){
+  const n=L.vars.length,out=[],okSet=new Set([...L.ones,...L.dc]),tot=Math.pow(3,n);
+  for(let p=0;p<tot;p++){
+    let q=p,pat=[];for(let i=0;i<n;i++){pat.push(q%3);q=Math.floor(q/3)}
+    const cells=[];
+    for(let m=0;m<(1<<n);m++){let ok=true;for(let i=0;i<n;i++){const bit=(m>>(n-1-i))&1;if(pat[i]!==2&&pat[i]!==bit){ok=false;break}}if(ok)cells.push(m)}
+    if(cells.every(c=>okSet.has(c))&&cells.some(c=>L.ones.includes(c)))out.push({pat,cells,lits:pat.filter(x=>x!==2).length});
+  }
+  return out;
+}
+function compOpt(){
+  const imps=implicants();
+  const primes=imps.filter(a=>!imps.some(b=>b!==a&&b.cells.length>a.cells.length&&a.cells.every(c=>b.cells.includes(c))));
+  let best=null;const P=primes.length;
+  for(let mask=1;mask<(1<<P);mask++){
+    const sel=primes.filter((_,i)=>mask>>i&1);
+    if(!L.ones.every(o=>sel.some(s=>s.cells.includes(o))))continue;
+    const lits=sel.reduce((a,s)=>a+s.lits,0);
+    if(!best||sel.length<best.n||(sel.length===best.n&&lits<best.lits))best={n:sel.length,lits,sel};
+  }
+  // ideal gate count using 2/3-input gates
+  const n=L.vars.length;let g=0;const comp=new Set();
+  best.sel.forEach(s=>{const k=s.lits;if(k>=2)g+=Math.ceil((k-1)/2);s.pat.forEach((p,i)=>{if(p===0)comp.add(i)})});
+  if(best.n>1)g+=Math.ceil((best.n-1)/2);
+  best.gates=g+comp.size;
+  st.opt=best;
+}
+function termOf(cells){
+  const n=L.vars.length,pat=[];
+  for(let i=0;i<n;i++){const bits=new Set(cells.map(m=>(m>>(n-1-i))&1));pat.push(bits.size===1?[...bits][0]:2)}
+  const full=[];for(let m=0;m<(1<<n);m++){if(pat.every((p,i)=>p===2||p===((m>>(n-1-i))&1)))full.push(m)}
+  if(full.length!==cells.length||!full.every(c=>cells.includes(c)))return null;
+  return {pat,lits:pat.filter(x=>x!==2).length,text:pat.map((p,i)=>p===2?"":lit(L.vars[i],p)).join("")||"1"};
+}
+const val=m=>st.table[m];
+const bitsOf=m=>L.vars.map((_,i)=>(m>>(L.vars.length-1-i))&1);
+const trueOut=m=>L.ones.includes(m)?1:L.dc.includes(m)?2:0;
+
+// ---------- scene props (concrete, real-world pictures) ----------
+function scene(m,out){
+  const b=bitsOf(m),n=L.vars.length;
+  const outP=(onTxt,offTxt,onE,offE,anim)=>out==="?"?`<div class="prop q"><div class="emoji">❓</div><small>?</small></div>`:out===2?`<div class="prop q"><div class="emoji">🤷</div><small>don't care</small></div>`:`<div class="prop ${out?'on '+(anim||''):''}"><div class="emoji">${out?onE:offE}</div><small>${out?onTxt:offTxt}</small></div>`;
+  const dec=m,oct=m;let h="";
+  switch(L.scene){
+   case"bank":h=b.map((x,i)=>`<div class="prop ${x?'hot':''}"><div class="emoji">${x?'🏃':'📷'}</div><b>${L.vars[i]}</b><small>${x?'MOTION!':'quiet'}</small></div>`).join("")+`<span class="arr">➜</span>`+outP("ALARM!","silent","🚨","😴","ring");break;
+   case"octal":h=`<div class="prop"><div class="emoji">🔟</div><b>digit ${oct}</b><small>${b.join("")}₂</small></div><span class="arr">÷4</span><div class="prop"><div class="emoji">📦</div><b>remainder ${oct%4}</b><small>${(oct%4).toString(2).padStart(2,"0")}₂</small></div><span class="arr">➜</span>`+outP("B = 1","B = 0","💡","⚫");break;
+   case"detect":h=`<div class="prop"><div class="emoji">🔢</div><b>digit ${oct}</b><small>${b.join("")}₂</small></div><span class="arr">➜</span>`+outP("R lit","R dark","💡","⚫");break;
+   case"range":h=`<div class="prop"><div class="emoji">🎚️</div><b>${dec}</b><small>${b.join("")}₂</small></div><span class="arr">➜</span>`+outP("in range","out of range","✅","❌");break;
+   case"vend":h=`<div class="prop black"><div class="emoji">🔢</div><b>${dec<=9?"key "+dec:"ERR"}</b><small>${b.join("")}</small></div><span class="arr">➜</span>`+outP("soda drops!","nothing","🥤","🚫");break;
+   case"lab":h=b.map((x,i)=>`<div class="prop black"><div class="emoji">${x?'🔼':'🔽'}</div><b>${L.vars[i]}=${x}</b></div>`).join("")+`<span class="arr">➜</span><div class="prop black" style="min-width:110px"><div class="emoji">🧩</div><b>your circuit</b></div><span class="arr">➜</span>`+outP("lamp ON","lamp off","💡","⚫");break;
+   case"fa":{const sm=b.reduce((a2,x)=>a2+x,0),o=Array.isArray(out)?out:[0,0];h=b.map((x,i)=>`<div class="prop ${x?'hot':''}"><div class="emoji">${x?'1️⃣':'0️⃣'}</div><b>${L.vars[i]}</b></div>`).join("")+`<span class="arr">=</span><div class="prop"><b class="mono" style="font-size:22px">${sm.toString(2).padStart(2,"0")}&#8322;</b><small>count of 1s</small></div><span class="arr">➜</span>`+["S","C"].map((nm,k)=>`<div class="prop ${o[k]?'on':''}"><div class="emoji">${o[k]?'💡':'⚫'}</div><b>${nm}=${o[k]?1:0}</b><small>${k?'carry':'sum'}</small></div>`).join("");break}
+   case"box":h=b.map((x,i)=>`<div class="prop black"><div class="emoji">${x?'🔼':'🔽'}</div><b>${L.vars[i]}=${x}</b></div>`).join("")+`<span class="arr">➜</span><div class="prop black" style="min-width:110px"><div class="emoji">📦</div><b>sealed box</b></div><span class="arr">➜</span>`+outP("lamp ON","lamp off","💡","⚫");break;
+  }
+  return `<div class="scene">${h}</div>`;
+}
+function probeHTML(out){
+  const n=L.vars.length;
+  const m=st.row;
+  return `<div class="row" style="margin-bottom:6px"><b>Input switches:</b>${L.vars.map((v,i)=>lever(bitsOf(m)[i],v,`rowTog(${i})`)).join("")}<span class="pill">row ${m}</span></div>${scene(m,out(m))}`;
+}
+function rowTog(i){st.row^=1<<(L.vars.length-1-i);Snd.click();if(st.step==0&&!L.kind)$("#probe").innerHTML=probeHTML(o0);else render()}
+const specOut=m=>L.scene=="fa"?OUTS().map(o=>o.ones.includes(m)?1:0):(L.ones.includes(m)?1:0);
+const o0=m=>(L.kind||L.mystery)?specOut(m):"?";
+
+// ---------- render ----------
+const STEPS=["1 Probe","2 Truth table","3 Minterms","4 K-map","5 Circuit","6 Test"];
+function stepper(){return `<div class="stepper">${STEPS.map((s,i)=>`<span class="${i==st.step||(i==4&&st.step==5)?'cur':i<st.step?'done':''}">${s}</span>`).join("")}</div>`}
+function render(){
+  if(L.kind)return renderKind();
+  const n=L.vars.length;
+  let h=headCard(stepper());
+  if(st.step==0){
+    h+=`<div class="card"><h2>The brief</h2><p style="font-size:18px">${L.brief}</p>
+    <p class="mut">Inputs: <b class="mono" style="color:#1d6fe0">${L.vars.join(", ")}</b> &nbsp; Output: <b class="mono" style="color:#d96a00">${L.out}</b></p>
+    <div class="card tint" id="probe" style="margin:8px 0">${probeHTML(o0)}</div>
+    <p>${L.mystery?"Probed everything? ":""}Quick check:</p>
+    <div class="row">How many inputs? <select id="q1"><option value="">?</option>${[2,3,4,5].map(x=>`<option>${x}</option>`).join("")}</select>
+    How many truth-table rows will I need? <select id="q2"><option value="">?</option>${[4,6,8,12,16,32].map(x=>`<option>${x}</option>`).join("")}</select>
+    <button class="pri" onclick="chk0()">Check</button></div></div>`;
+  }else if(st.step==1){
+    h+=`<div class="card"><h2>Truth table</h2><p class="mut">${L.mystery?"Use the box to find each answer, then":"Use the picture on the right to imagine each row, then"} click the <b>output cell</b> to set it${L.hasDC?" (0 &rarr; 1 &rarr; d)":""}. Click a row, or use the switches, to select it.</p>
+    <div class="two"><div>${ttable()}<button class="pri" onclick="chk1()">Check my table</button></div>
+    <div><div class="card tint" style="margin:0">${probeHTML(m=>L.mystery?(L.ones.includes(m)?1:0):val(m))}<div class="mut" style="margin-top:6px">${L.mystery?"The box shows the real answer.":"The picture shows what <b>your table</b> says. Does it look right?"}</div></div></div></div></div>`;
+  }else if(st.step==2){
+    h+=`<div class="card"><h2>Find the minterms</h2>${mtUI()}</div>`;
+  }else if(st.step==3){
+    h+=`<div class="card"><h2>Karnaugh map</h2>
+    <p class="mut">Click cells, then <b>Make group</b>. Group sizes: 1, 2, 4 or 8. No zeros, no diagonals. Groups may overlap and <b>wrap around the edges</b>. Fewest, biggest groups win.${L.hasDC?" Purple <b>d</b> cells may be used or ignored.":""}</p>
+    ${kmap()}
+    <div class="row"><button class="pri" onclick="mkGroup()">Make group</button><button onclick="st.sel.clear();render()">Clear selection</button><button class="pink" onclick="hint()">Hint</button></div>
+    <div style="margin-top:8px">${st.groups.map((g,i)=>`<span class="chip"><i style="background:${PAL[i%8]}"></i>${g.text}<b onclick="rmGroup(${i})">&times;</b></span>`).join("")}</div>
+    <p class="mono" style="font-size:19px">${L.out} = ${st.groups.length?st.groups.map(g=>g.text).join(" + "):"?"}</p>
+    <button class="ok" ${covered()?"":"disabled"} onclick="st.step=4;render();Volt.say('Now build it! Let the K-map draw the circuit, or <b>wire it yourself</b> for bonus bragging rights.','happy')">Build the circuit &rarr;</button></div>`;
+  }else{
+    h+=`<div class="card"><h2>Build &amp; test</h2>
+    <div class="tabsb"><button class="${st.tab=='auto'?'cur':''}" onclick="setTab('auto')">&#9881; Auto-draw from my K-map</button><button class="${st.tab=='wb'?'cur':''}" onclick="setTab('wb')">&#128295; Wire it myself</button></div>
+    ${st.tab=="auto"?autoHTML():wbHTML()}</div>`;
+  }
+  $("#app").innerHTML=h;$("#tot").textContent="★ "+sumStars();
+  if(st.step==4){if(st.tab=="wb"){ed=wb;edMount(wb,"#edhost")}else{edMount(wa,"#edhost")}}
+}
+function ttable(){
+  const n=L.vars.length;
+  let t=`<table class="tt"><tr>${L.vars.map(v=>`<th>${v}</th>`).join("")}<th>${L.out}</th></tr>`;
+  for(let m=0;m<(1<<n);m++){
+    const c=val(m);
+    t+=`<tr class="${st.bad&&st.bad.includes(m)?'err':m==st.row?'sel':''}" onclick="st.row=${m};render()">${bitsOf(m).map(b=>`<td>${b}</td>`).join("")}<td><span class="cell ${c==1?'v1':c==2?'vX':'v0'}" onclick="event.stopPropagation();st.row=${m};flip(${m})">${c==2?'d':c}</span></td></tr>`;
+  }
+  return t+"</table>";
+}
+function flip(m){st.table[m]=(st.table[m]+1)%(L.hasDC?3:2);st.bad=null;Snd.click();render()}
+function chk0(){
+  const n=L.vars.length,ok=$("#q1").value==n&&$("#q2").value==(1<<n);
+  if(ok){st.step=1;render();Volt.say("Great! Fill the table. Each output cell is one decision: <b>does the client want 1 here?</b>","happy")}
+  else Volt.say("Not quite. Rows = 2<sup>n</sup>, where n is the number of inputs.","sad");
+}
+function chk1(){
+  const n=L.vars.length,bad=[];
+  for(let m=0;m<(1<<n);m++)if(st.table[m]!==trueOut(m))bad.push(m);
+  if(!bad.length){st.step=2;st.bad=null;render();Volt.say("Table verified! Now: which rows become <b>minterms</b>? (Hint: the 1s.)","happy");return}
+  st.bad=bad;st.row=bad[0];render();
+  Volt.say(`${bad.length} row(s) disagree with ${L.mystery?"the box":"the brief"} (red). Select row ${bad[0]}, look at the picture, and ask: is that really what happens?`,"sad");
+}
+// ----- minterm step (student identifies minterms themselves) -----
+function mtUI(){
+  const n=L.vars.length,M=st.mt;
+  if(M.phase==0){
+    return `<p><b>Step A:</b> A <b>minterm</b> is a row where the output is <b>1</b>. Tap every row that is a minterm.</p>
+    <div>${Array.from({length:1<<n},(_,m)=>`<div class="mtc"><div class="cell ${M.sel.has(m)?'v1':'v0'}" style="padding:6px 12px" onclick="mtPick(${m})">m${m}<br><small>${bitsOf(m).join("")}</small></div></div>`).join("")}</div>
+    <button class="pri" onclick="mtChk0()">Check my picks</button>`;
+  }
+  if(M.phase==1){
+    const ms=[...M.sel].sort((a,b)=>a-b);
+    return `<p><b>Step B:</b> Turn each minterm into a <b>product term</b>. Tap a letter to flip between <b>A</b> and <b>A&prime;</b>. (Rule: a <b>1</b> bit uses the plain letter, a <b>0</b> bit uses the complement.)</p>
+    ${ms.map(m=>`<div style="margin:6px 0"><span class="pill">m${m} = ${bitsOf(m).join("")}</span> &nbsp;${L.vars.map((v,i)=>`<span class="cell ${M.pol[m][i]?'v0':'vX'}" onclick="mtPol(${m},${i})">${lit(v,M.pol[m][i])}</span>`).join("")}</div>`).join("")}
+    <button class="pri" onclick="mtChk1()">Check my terms</button>`;
+  }
+  return `<p class="good" style="font-size:18px">Perfect! Here is your canonical sum-of-products:</p>
+  <p class="mono" style="font-size:18px"><span style="color:#d96a00">${L.out}</span> = ${[...M.sel].sort((a,b)=>a-b).map(m=>`<span class="tile">${L.vars.map((v,i)=>lit(v,bitsOf(m)[i])).join("")}</span>`).join(" + ")}</p>
+  <p class="mono">${L.out} = &Sigma;m(${[...M.sel].sort((a,b)=>a-b).join(", ")})${L.dc.length?` + d(${L.dc.join(", ")})`:""}</p>
+  <p class="mut">That's ${M.sel.size} AND gates of ${L.vars.length} inputs each plus an OR. Way too many gates... let's shrink it!</p>
+  <button class="pri" onclick="st.step=3;render();Volt.say('Draw groups of 1s. Variables that <b>change</b> inside a group disappear!','think')">Shrink it with a K-map &rarr;</button>`;
+}
+function mtPick(m){const s=st.mt.sel;s.has(m)?s.delete(m):s.add(m);Snd.click();render()}
+function mtChk0(){
+  const s=st.mt.sel,wrong=[...s].filter(m=>!L.ones.includes(m)),miss=L.ones.filter(m=>!s.has(m));
+  if(!wrong.length&&!miss.length){L.ones.forEach(m=>st.mt.pol[m]=Array(L.vars.length).fill(1));st.mt.phase=1;render();Volt.say("Yes! Those are exactly the 1-rows. Now write each one as a product of letters.","happy");return}
+  if(wrong.length){const m=wrong[0];Volt.say(L.dc.includes(m)?`m${m} is a <b>don't care</b>, not a 1, so it isn't a minterm (yet - the K-map may use it later).`:`m${m} has output <b>0</b>, so it is not a minterm.`,"sad")}
+  else Volt.say(`You missed ${miss.length} minterm(s). Look at the 1s in your truth table (try m${miss[0]}).`,"sad");
+}
+function mtPol(m,i){st.mt.pol[m][i]^=1;Snd.click();render()}
+function mtChk1(){
+  for(const m of st.mt.sel){const b=bitsOf(m);for(let i=0;i<b.length;i++)if(st.mt.pol[m][i]!==b[i]){Volt.say(`Check m${m}: bit ${L.vars[i]} is <b>${b[i]}</b>, so write ${b[i]?"<b>"+L.vars[i]+"</b>":"<b>"+L.vars[i]+"&prime;</b>"}? Think about the rule.`,"sad");return}}
+  st.mt.phase=2;render();confetti(60);Volt.say("Product terms nailed.","happy");
+}
+// ----- K-map -----
+function kmap(){
+  const n=L.vars.length,rn=Math.floor(n/2),cn=n-rn,R=gray(rn),C=gray(cn);
+  const rl=R.map(c=>c.toString(2).padStart(rn,"0")),cl=C.map(c=>c.toString(2).padStart(cn,"0"));
+  let s=`<div class="kgrid" style="grid-template-columns:auto repeat(${C.length},76px)"><div class="kh">${L.vars.slice(0,rn).join("")}\\${L.vars.slice(rn).join("")}</div>`+cl.map(x=>`<div class="kh">${x}</div>`).join("");
+  R.forEach((rc,ri)=>{
+    s+=`<div class="kh">${rl[ri]}</div>`;
+    C.forEach(cc=>{
+      const m=(rc<<cn)|cc,v=val(m);
+      const ins=st.groups.map((g,gi)=>g.cells.includes(m)?gi:-1).filter(x=>x>=0);
+      const sh=ins.map((gi,k)=>`inset 0 0 0 ${4+k*4}px ${PAL[gi%8]}`).join(",");
+      s+=`<div class="kc ${v==1?'v1':v==2?'vd':'v0'} ${st.sel.has(m)?'sel':''}" style="${sh?'box-shadow:'+sh+'':''}" onclick="tog(${m})"><span class="mn">${m}</span>${v==2?'d':v}</div>`;
+    });
+  });
+  return s+"</div>";
+}
+function tog(m){if(st.sel.has(m))st.sel.delete(m);else st.sel.add(m);Snd.click();render()}
+function mkGroup(){
+  const cells=[...st.sel].sort((a,b)=>a-b);
+  const fail=t=>Volt.say(t,"sad");
+  if(!cells.length)return fail("Select some cells first.");
+  if(cells.some(c=>val(c)===0))return fail("A group can't contain a <b>0</b>.");
+  if((cells.length&(cells.length-1))!==0)return fail("Group size must be 1, 2, 4, 8 or 16 cells.");
+  if(!cells.some(c=>val(c)===1))return fail("A group of only don't-cares is pointless: include at least one 1.");
+  const t=termOf(cells);
+  if(!t)return fail("Not a valid rectangle. No diagonals or L-shapes (but the edges DO wrap around!).");
+  if(st.groups.some(g=>g.text===t.text))return fail("You already made that group.");
+  st.groups.push({cells,text:t.text,lits:t.lits});st.sel.clear();render();
+  Volt.say(`Group <b>${t.text}</b>! Every variable that changes inside the group vanishes.`,"happy");
+}
+function rmGroup(i){st.groups.splice(i,1);render()}
+function covered(){return L.ones.every(o=>st.groups.some(g=>g.cells.includes(o)))}
+function hint(){
+  st.hints++;
+  const missing=L.ones.filter(o=>!st.groups.some(g=>g.cells.includes(o)));
+  const best=st.opt.sel.find(s=>s.cells.some(c=>missing.includes(c)))||st.opt.sel[0];
+  render();Volt.say(`Try a group of <b>${best.cells.length}</b> cells that includes cell <b>${best.cells.find(c=>missing.includes(c))??best.cells[0]}</b>.`,"think");
+}
+function setTab(t){st.tab=t;st.step=4;render();
+  Volt.say(t=="wb"?"Workshop time! <b>Add parts</b>, then drag from an <b>output dot</b> to an <b>input dot</b> to wire them. Finish at the OUTPUT node.":"Here's the circuit your K-map describes. Flip the switches!","neutral")}
+
+function benchTable(fn){
+  const n=L.vars.length,O=OUTS();let pass=0,rows="";
+  for(let m=0;m<(1<<n);m++){
+    const raw=fn(bitsOf(m)),got=Array.isArray(raw)?raw:[raw];let ok=true,cells="";
+    O.forEach((o,k)=>{const want=o.ones.includes(m)?1:(o.dc||[]).includes(m)?2:0,g=got[k]?1:0,okk=want===2||want===g;if(!okk)ok=false;cells+=`<td>${want===2?"d":want}</td><td>${g}</td>`});
+    if(ok)pass++;
+    rows+=`<tr class="${ok?'okr':'err'}">${bitsOf(m).map(x=>`<td>${x}</td>`).join("")}${cells}<td>${ok?"✔":"✘"}</td></tr>`;
+  }
+  return {pass,total:1<<n,html:`<table class="tt"><tr>${L.vars.map(v=>`<th>${v}</th>`).join("")}${O.map(o=>`<th>${o.name} wants</th><th>yours</th>`).join("")}<th></th></tr>${rows}</table>`};
+}
+function runBench(){
+  const r=benchTable(inp=>evalAuto(inp).out),allOk=r.pass===r.total;
+  const myN=st.groups.length,myL=st.groups.reduce((a,g)=>a+g.lits,0),optN=st.opt.n,optL=st.opt.lits;
+  let stars=allOk?(myN===optN&&myL===optL?3:myN<=optN+1?2:1):0;
+  if(allOk&&st.hints>2)stars=Math.max(1,stars-1);
+  if(allOk)award(stars);
+  $("#benchres").innerHTML=r.html+`<p class="${allOk?'good':'bad'}" style="font-size:20px">${r.pass}/${r.total} rows pass ${allOk?"- SHIPPED! 📦":""}</p>
+  <p>Your design: ${myN} term(s), ${myL} literals. Best possible: ${optN} term(s), ${optL} literals. <span class="stars" style="font-size:26px">${"★".repeat(stars)}${"☆".repeat(3-stars)}</span></p>
+  <p class="mono">${L.out} = ${st.groups.map(g=>g.text).join(" + ")}</p>${nextBtns()}`;
+  if(allOk){confetti();Volt.say(stars==3?"<b>Perfect!</b> Minimal circuit. Now try wiring it yourself in the workshop tab!":"Shipped! Can you do it with fewer terms or fewer literals?","happy")}
+  else Volt.say("Some rows failed. Trace back: check your table and groups.","sad");
+}
+function nextBtns(){return `<div class="row" style="margin-top:8px"><button onclick="start(${L.i})">Replay</button>${L.i<LEVELS.length-1?`<button class="pri" onclick="start(${L.i+1})">Next case &rarr;</button>`:""}<button onclick="menu()">Case files</button></div>`}
+
+// ================= node editor (window nodes, ports, animated wires) =================
+const OUTS=()=>L.outs||[{name:L.out,ones:L.ones,dc:L.dc||[]}];
+const isDec=()=>L.kind=="dec";
+function gdef(t){
+  if(GT[t])return GT[t];
+  const m=/^(AND|OR|NAND|NOR)(\d+)$/.exec(t);if(!m)return GT.AND;
+  const n=+m[2],base=m[1];
+  const f=base=="AND"?a=>a.every(x=>x)?1:0:base=="OR"?a=>a.some(x=>x)?1:0:base=="NAND"?a=>a.every(x=>x)?0:1:a=>a.some(x=>x)?0:1;
+  return{n,f,c:GT[base].c};
+}
+const SYM={AND:"A·B",OR:"A+B",NOT:"A′",NAND:"(A·B)′",NOR:"(A+B)′",XOR:"A⊕B",AND3:"A·B·C",OR3:"A+B+C",NAND3:"(A·B·C)′"};
+const symOf=t=>SYM[t]||(t.replace(/\d+/,"")+"("+gdef(t).n+")");
+let ed=null;
+const NW=150,TH=26,RH=24;
+const gH=g=>TH+Math.max(gdef(g.type).n,1)*RH+26;
+const inPos=(g,k)=>({x:g.x,y:g.y+TH+RH*k+RH/2});
+const outPos=g=>({x:g.x+NW,y:g.y+TH+RH/2});
+const srcNode=i=>({x:30,y:40+i*96,w:120});
+const outNode=(k,K)=>({x:880,y:40+k*130+(K==1?110:0),w:140});
+const decNode=()=>{const N=1<<L.vars.length;return{x:200,y:26,w:118,h:TH+N*20+16}};
+function srcPos(ref){
+  if(ref[0]==='i'){const s=srcNode(+ref.slice(1));return{x:s.x+s.w,y:s.y+TH+25}}
+  if(ref[0]==='d'){const d=decNode();return{x:d.x+d.w,y:d.y+TH+8+20*(+ref.slice(1))+10}}
+  const g=ed.gates.find(x=>x.id===ref);return outPos(g);
+}
+function wval(ref,inp,seen){
+  if(ref==null)return 0;if(ref[0]==='i')return inp[+ref.slice(1)];
+  if(ref[0]==='d')return inp.reduce((a,b)=>a*2+b,0)===+ref.slice(1)?1:0;
+  const g=ed.gates.find(x=>x.id===ref);if(!g||seen.has(ref))return 0;
+  const s2=new Set(seen);s2.add(ref);const t=gdef(g.type);return t.f(g.in.slice(0,t.n).map(r=>wval(r,inp,s2)))&1;
+}
+const palette=()=>["AND","OR","NOT","NAND","NOR","XOR","AND3","OR3","NAND3"].filter(t=>!L.allowed||L.allowed.includes(t));
+const idealGates=()=>L.ideal||st.opt.gates;
+
+function edPt(e){const r=$("#edview").getBoundingClientRect(),v=ed.view;return{x:(e.clientX-r.left-v.x)/v.k,y:(e.clientY-r.top-v.y)/v.k}}
+function edApply(){const w=$("#edworld");if(w&&ed)w.style.transform=`translate(${ed.view.x}px,${ed.view.y}px) scale(${ed.view.k})`}
+function edFit(){
+  const v=$("#edview");if(!v||!ed)return;const wr=v.clientWidth||900,hr=v.clientHeight||480;let maxY=580;
+  ed.gates.forEach(g=>maxY=Math.max(maxY,g.y+gH(g)+30));
+  const k=Math.max(.3,Math.min(1,wr/1060,hr/maxY));ed.view={x:Math.max(0,(wr-1040*k)/2),y:6,k};
+}
+function edZoom(f){const v=$("#edview"),r=v.getBoundingClientRect(),V=ed.view,nk=Math.max(.3,Math.min(1.8,V.k*f)),cx=r.width/2,cy=r.height/2;V.x=cx-(cx-V.x)*nk/V.k;V.y=cy-(cy-V.y)*nk/V.k;V.k=nk;edApply()}
+function edWheel(e){e.preventDefault();const r=$("#edview").getBoundingClientRect(),V=ed.view,nk=Math.max(.3,Math.min(1.8,V.k*Math.exp(-e.deltaY*0.0015))),cx=e.clientX-r.left,cy=e.clientY-r.top;V.x=cx-(cx-V.x)*nk/V.k;V.y=cy-(cy-V.y)*nk/V.k;V.k=nk;edApply()}
+
+function edMount(E,sel){
+  ed=E;const host=$(sel);if(!host)return;const ro=!!E.ro;
+  host.innerHTML=`<div class="edwrap"><div class="edhud"><span class="hud">NODES <b id="hn">0</b>${ro?"":` / IDEAL <b>${idealGates()}</b>`}</span><span class="sp"></span>${ro?"":`<button class="sm ok" onclick="wbTest()">▶ TEST</button><button class="sm pink" onclick="wbHint()">HINT</button><button class="sm" onclick="wbClear()">CLEAR</button>`}<button class="sm" onclick="edZoom(1.2)">+</button><button class="sm" onclick="edZoom(1/1.2)">−</button><button class="sm" onclick="edFit();edApply()">FIT</button></div>
+  <div class="edmain">${ro?"":`<div class="edpal"><h4>PARTS</h4>${palette().map(t=>`<button class="part" onclick="wbAdd('${t}')"><i style="background:${gdef(t).c}"></i><span>${t}<small>${symOf(t)}</small></span></button>`).join("")}<div class="mut" style="font-size:11px;margin-top:6px;line-height:1.4">Drag from an <b>output</b> dot to an <b>input</b> dot. Drag a title bar to move. <b>×</b> closes a node. Drag the grid to pan, scroll to zoom.</div></div>`}<div class="edview" id="edview"><div id="edworld"></div></div></div></div>`;
+  if(!E.view)edFit();
+  const v=$("#edview");v.onwheel=edWheel;v.onpointerdown=edDown;edDraw();
+}
+function edDraw(){
+  const E=ed;if(!E||!$("#edworld"))return;
+  const n=L.vars.length,O=OUTS(),K=O.length,inp=E.inp,vals=r=>wval(r,inp,new Set());
+  const wire=(a,b,v)=>{const d=Math.max(50,Math.abs(b.x-a.x)/2),p=`M${a.x} ${a.y} C${a.x+d} ${a.y} ${b.x-d} ${b.y} ${b.x} ${b.y}`;return(v?`<path class="wg" d="${p}"/>`:"")+`<path class="wf ${v?'on':'off'}" d="${p}"/>`};
+  let wires="",nodes="";
+  E.gates.forEach(g=>{const t=gdef(g.type);for(let k=0;k<t.n;k++){const r=g.in[k];if(r)wires+=wire(srcPos(r),inPos(g,k),vals(r))}});
+  E.lamps.forEach((r,k)=>{if(r){const o=outNode(k,K);wires+=wire(srcPos(r),{x:o.x,y:o.y+TH+29},vals(r))}});
+  if(isDec()){const d=decNode();for(let i=0;i<n;i++)wires+=wire(srcPos("i"+i),{x:d.x,y:d.y+TH+24+i*26},inp[i])}
+  if(E.tmp){const f=srcPos(E.tmp.from),b={x:E.tmp.x,y:E.tmp.y},dd=Math.max(50,Math.abs(b.x-f.x)/2);wires+=`<path class="wf tmp" d="M${f.x} ${f.y} C${f.x+dd} ${f.y} ${b.x-dd} ${b.y} ${b.x} ${b.y}"/>`}
+  // input nodes
+  for(let i=0;i<n;i++){const s=srcNode(i),on=inp[i];
+    nodes+=`<div class="nd" style="left:${s.x}px;top:${s.y}px;width:${s.w}px"><div class="ndt" style="cursor:default"><i class="ndi" style="background:#38bdf8"></i>INPUT ${L.vars[i]}</div><div style="height:50px;display:flex;align-items:center;justify-content:center;gap:10px"><div class="tgl ${on?'on':''}" data-sw="${i}"></div><b class="mono" style="color:${on?'var(--green)':'var(--mut)'}">${on}</b></div>${isDec()?"":`<i class="port out conn ${on?'hi':''} ${E.pend==='i'+i?'pend':''}" data-out="i${i}" style="left:${s.w-6}px;top:${TH+25-6}px"></i>`}</div>`;
+  }
+  if(isDec()){const d=decNode(),N=1<<n,act=inp.reduce((a,b)=>a*2+b,0);let rows="",ports="";
+    for(let j=0;j<N;j++){rows+=`<div class="ndr" style="height:20px;justify-content:flex-end;color:${j==act?'var(--yellow)':'var(--mut)'}">D${j}${j==act?' ●':''}</div>`;
+      ports+=`<i class="port out conn ${j==act?'hi':''} ${E.pend==='d'+j?'pend':''}" data-out="d${j}" style="left:${d.w-6}px;top:${TH+8+20*j+10-6}px"></i>`}
+    nodes+=`<div class="nd" style="left:${d.x}px;top:${d.y}px;width:${d.w}px"><div class="ndt" style="cursor:default"><i class="ndi" style="background:#2dd4bf"></i>DECODER ${n}→${N}</div><div style="padding:8px 0">${rows}</div>${ports}</div>`}
+  // gates
+  E.gates.forEach(g=>{
+    const t=gdef(g.type),v=vals(g.id);let rows="",ports="";
+    for(let k=0;k<t.n;k++){const r=g.in[k],iv=r?vals(r):0;
+      rows+=`<div class="ndr"><span>in ${k+1}</span><b class="${r&&iv?'hi':''}">${r?iv:'–'}</b></div>`;
+      ports+=`<i class="port in ${r?'conn':''} ${r&&iv?'hi':''}" data-in="${g.id}:${k}" style="left:-7px;top:${TH+RH*k+RH/2-6}px"></i>`}
+    ports+=`<i class="port out conn ${v?'hi':''} ${E.pend===g.id?'pend':''}" data-out="${g.id}" style="left:${NW-6}px;top:${TH+RH/2-6}px"></i>`;
+    nodes+=`<div class="nd ${E.sel===g.id?'sel':''}" style="left:${g.x}px;top:${g.y}px;width:${NW}px"><div class="ndt" ${E.ro?'style="cursor:default"':`data-drag="${g.id}"`}><i class="ndi" style="background:${t.c}"></i>${g.type}<span class="sp"></span>${E.ro?"":`<b class="ndx" data-del="${g.id}">×</b>`}</div>${rows}<div class="ndf"><span>${symOf(g.type)}</span><span class="${v?'hi':''}">out ${v}</span></div>${ports}</div>`;
+  });
+  // output nodes
+  const lv=E.lamps.map(r=>vals(r));
+  lv.forEach((v,k)=>{const o=outNode(k,K),r=E.lamps[k];
+    nodes+=`<div class="nd" style="left:${o.x}px;top:${o.y}px;width:${o.w}px"><div class="ndt" style="cursor:default"><i class="ndi" style="background:#fbbf24"></i>OUTPUT ${O[k].name}</div><div style="height:58px;display:flex;align-items:center;gap:12px;padding:0 14px"><span class="lamp ${v?'on':''}"></span><b class="mono" style="font-size:18px;color:${v?'var(--yellow)':'var(--mut)'}">${O[k].name} = ${v}</b></div><i class="port in ${r?'conn':''} ${r&&v?'hi':''}" data-in="lamp:${k}" style="left:-7px;top:${TH+29-6}px"></i></div>`});
+  $("#edworld").innerHTML=`<svg width="1200" height="800" style="position:absolute;left:0;top:0;overflow:visible;pointer-events:none">${wires}</svg>${nodes}`;
+  edApply();const hn=$("#hn");if(hn)hn.textContent=E.gates.length;
+  if(E.onDraw)E.onDraw(lv,inp.reduce((a,b)=>a*2+b,0));
+}
+function edConnect(from,sink){
+  if(sink.startsWith("lamp:"))ed.lamps[+sink.split(":")[1]]=from;
+  else{const[id,k]=sink.split(":"),g=ed.gates.find(x=>x.id===id);if(g&&from!==id)g.in[+k]=from}
+  ed.pend=null;Snd.tick();
+}
+function edDown(e){
+  if(!ed)return;const t=e.target,sw=t.closest("[data-sw]");
+  if(sw){ed.inp[+sw.dataset.sw]^=1;Snd.click();edDraw();return}
+  const startPan=()=>{ed.pan={sx:e.clientX,sy:e.clientY,vx:ed.view.x,vy:ed.view.y}};
+  if(ed.ro){if(!t.closest(".nd"))startPan();return}
+  const po=t.closest(".port.out"),pi=t.closest(".port.in");
+  if(po){const p=edPt(e);ed.tmp={from:po.dataset.out,x:p.x,y:p.y,moved:false,sx:e.clientX,sy:e.clientY};e.preventDefault();return}
+  if(pi){const sink=pi.dataset.in;
+    if(ed.pend){edConnect(ed.pend,sink);edDraw();return}
+    let cur=null;if(sink.startsWith("lamp:"))cur=ed.lamps[+sink.split(":")[1]];else{const[id,k]=sink.split(":");cur=ed.gates.find(x=>x.id==id).in[+k]}
+    if(cur){if(sink.startsWith("lamp:"))ed.lamps[+sink.split(":")[1]]=null;else{const[id,k]=sink.split(":");ed.gates.find(x=>x.id==id).in[+k]=null}
+      const p=edPt(e);ed.tmp={from:cur,x:p.x,y:p.y,moved:true,sx:e.clientX,sy:e.clientY};edDraw()}
+    return}
+  const del=t.closest("[data-del]");if(del){wbDel(del.dataset.del);return}
+  const dr=t.closest("[data-drag]");
+  if(dr){const g=ed.gates.find(x=>x.id==dr.dataset.drag),p=edPt(e);ed.sel=g.id;ed.drag={g,dx:p.x-g.x,dy:p.y-g.y};edDraw();return}
+  if(t.closest(".nd"))return;
+  ed.sel=null;ed.pend=null;startPan();edDraw();
+}
+document.addEventListener("pointermove",e=>{
+  if(!ed)return;
+  if(ed.tmp){const p=edPt(e);ed.tmp.x=p.x;ed.tmp.y=p.y;if(Math.hypot(e.clientX-ed.tmp.sx,e.clientY-ed.tmp.sy)>4)ed.tmp.moved=true;edDraw()}
+  else if(ed.drag){const p=edPt(e),g=ed.drag.g;g.x=Math.max(190,Math.min(790,p.x-ed.drag.dx));g.y=Math.max(0,Math.min(560,p.y-ed.drag.dy));edDraw()}
+  else if(ed.pan){ed.view.x=ed.pan.vx+e.clientX-ed.pan.sx;ed.view.y=ed.pan.vy+e.clientY-ed.pan.sy;edApply()}
+});
+document.addEventListener("pointerup",e=>{
+  if(!ed)return;
+  if(ed.tmp){const T=ed.tmp;ed.tmp=null;const el=document.elementFromPoint(e.clientX,e.clientY),pi=el&&el.closest?el.closest(".port.in"):null;
+    if(pi&&T.moved)edConnect(T.from,pi.dataset.in);
+    else if(!T.moved){ed.pend=ed.pend===T.from?null:T.from;Snd.click()}
+    edDraw()}
+  ed.drag=null;ed.pan=null;
+});
+document.addEventListener("keydown",e=>{if(e.key=="Delete"&&ed&&!ed.ro&&ed.sel&&st&&st.step==4)wbDel(ed.sel)});
+
+// ---------- workshop (student-built circuits) ----------
+let wa=null;
+function wbInit(){wb={gates:[],lamps:Array(OUTS().length).fill(null),pend:null,sel:null,nid:1,inp:Array(L.vars.length).fill(0),tmp:null,drag:null,pan:null,view:null,onDraw:(lv,m)=>{const sc=$("#wbscene");if(sc)sc.innerHTML=scene(m,L.scene=="fa"?lv:lv[0])}}}
+function wbHTML(){
+  if(!wb)wbInit();
+  const decNote=isDec()?` The <b>decoder</b> raises exactly one line D<sub>j</sub> when the input number is j. Wire the lines of each function's minterms into OR gates, then into the OUTPUT node.`:"";
+  return `<p class="mut">Build it from parts. Add nodes from the <b>PARTS</b> list, then <b>drag from an output dot to an input dot</b> to wire them. Drag an occupied input dot away to unplug a wire.${decNote}${L.allowed?` <b>Allowed parts: ${L.allowed.join(", ")} only.</b>`:""}</p>
+  <div id="edhost"></div><div id="wbres"></div><div class="card tint" id="wbscene" style="margin-top:8px"></div>`;
+}
+function wbAdd(t){const c=wb.gates.length;ed=wb;wb.gates.push({id:"g"+(wb.nid++),type:t,x:380+(c%3)*190,y:40+((c/3|0)%3)*150+(c%2)*24,in:[null,null,null,null,null,null]});wb.sel=wb.gates[wb.gates.length-1].id;Snd.click();edDraw()}
+function wbDel(id){ed=ed||wb;const E=ed;E.gates=E.gates.filter(g=>g.id!==id);E.gates.forEach(g=>g.in=g.in.map(r=>r===id?null:r));E.lamps=E.lamps.map(r=>r===id?null:r);E.sel=null;edDraw()}
+function wbClear(){const v=wb.view;wbInit();wb.view=v;edMount(wb,"#edhost")}
+function wbHint(){
+  if(L.hint)return Volt.say(L.hint,"think");
+  Volt.say(`One minimal answer from your K-map: <b>${L.out} = ${st.opt.sel.map(s=>s.pat.map((p,i)=>p===2?"":lit(L.vars[i],p)).join("")||"1").join(" + ")}</b>. Each product = an AND of letters (use NOT for &prime;), then OR them all.`,"think");
+}
+function wbTest(){
+  ed=wb;
+  if(wb.lamps.some(r=>!r))return Volt.say("Every OUTPUT node needs a wire. Connect your last node to it.","sad");
+  const r=benchTable(inp=>wb.lamps.map(ref=>wval(ref,inp,new Set()))),ok=r.pass===r.total,used=wb.gates.length,ideal=idealGates();
+  let stars=ok?(used<=ideal?3:used<=ideal+2?2:1):0;
+  if(ok)award(stars);
+  $("#wbres").innerHTML=r.html+`<p class="${ok?'good':'bad'}" style="font-size:18px">${r.pass}/${r.total} rows pass ${ok?"- verified":""}</p>
+  <p>Nodes used: ${used}. Ideal: ${ideal}. <span class="stars" style="font-size:22px">${"★".repeat(stars)}${"☆".repeat(3-stars)}</span></p>${ok?nextBtns():""}`;
+  if(ok){confetti();Volt.say(stars==3?"Hand-wired and <b>minimal</b>. Clean build.":"It works. Can you do it with fewer nodes?","happy")}
+  else Volt.say("Some rows fail. Toggle your INPUT nodes to a failing row and follow the signal: where does it go wrong?","sad");
+}
+
+// ---------- auto-draw circuit from the K-map groups ----------
+function evalAuto(inp){
+  const terms=st.groups.map(g=>{const t=termOf(g.cells);return t.pat.every((p,i)=>p===2||p===inp[i])});
+  return {terms,out:terms.some(x=>x)};
+}
+function autoBuild(){
+  const n=L.vars.length,G=st.groups.map(g=>termOf(g.cells));
+  const E={ro:true,gates:[],lamps:[null],inp:Array(n).fill(0),nid:1,sel:null,view:null,
+    onDraw:(lv,m)=>{const sc=$("#autoscene");if(sc)sc.innerHTML=scene(m,lv[0])}};
+  const need=[...new Set(G.flatMap(t=>t.pat.map((p,i)=>p===0?i:-1).filter(i=>i>=0)))].sort(),notId={};
+  need.forEach((i,j)=>{const id="g"+E.nid++;notId[i]=id;E.gates.push({id,type:"NOT",x:200,y:30+j*92,in:["i"+i,null,null,null]})});
+  const feeds=[];let yy=30;
+  G.forEach(t=>{
+    const lits=t.pat.map((p,i)=>p===2?null:(p===1?"i"+i:notId[i])).filter(Boolean);
+    if(lits.length===0)return;
+    if(lits.length===1){feeds.push(lits[0]);return}
+    const id="g"+E.nid++;E.gates.push({id,type:lits.length==2?"AND":"AND"+lits.length,x:430,y:yy,in:[...lits]});yy+=TH+lits.length*RH+26+22;feeds.push(id)
+  });
+  if(feeds.length>1){const id="g"+E.nid++;E.gates.push({id,type:feeds.length==2?"OR":"OR"+feeds.length,x:690,y:Math.max(30,(yy-60)/2-feeds.length*10),in:[...feeds]});E.lamps=[id]}
+  else if(feeds.length==1)E.lamps=[feeds[0]];
+  wa=E;
+}
+function autoHTML(){
+  autoBuild();
+  return `<p class="mut">This is the circuit your K-map describes. Toggle the <b>INPUT</b> nodes and watch the signal flow (green = 1).</p>
+  <div id="edhost"></div><div class="card tint" id="autoscene" style="margin-top:8px"></div><div id="benchres"></div><button class="pri" onclick="runBench()">▶ Run the client's test bench</button>`;
+}
+
+
+// ================= multiplexer board =================
+function muxHTML(){
+  const n=L.vars.length,sel=n-1,K=1<<sel,m=st.row,A=bitsOf(m)[0],sv=m&(K-1),V=L.vars[0];
+  const opts=["?","0","1",V,V+"′"];
+  const cv=c=>c=="0"?0:c=="1"?1:c==V?A:c==V+"′"?1-A:0;
+  const cur=st.mux.sel,chosen=cur[sv]||"?",out=cv(chosen);
+  let h=`<p class="mut">Build <b>${L.out}(${L.vars.join(",")}) = &Sigma;m(${L.ones.join(", ")})</b> with a ${K}-to-1 multiplexer. The <b>select lines</b> are ${L.vars.slice(1).join(", ")} and the <b>data signal</b> is ${V}. Each data input I<sub>j</sub> must be <b>0, 1, ${V} or ${V}&prime;</b> (tap to cycle). Method from class: split the minterms into the ${V}&prime; half and the ${V} half, and compare row j in both.</p>
+  <div class="board"><div class="silk">${K}-TO-1 MULTIPLEXER</div><div class="row" style="align-items:flex-start;gap:26px">
+  <div><div class="cap">INPUT SWITCHES</div>${L.vars.map((v,i)=>lever(bitsOf(m)[i],v,`rowTog(${i})`)).join("")}<div class="cap">row ${m}</div></div>
+  <div>${Array.from({length:K},(_,j)=>{const c=cur[j]||"?";return `<div class="row" style="gap:8px;margin:3px 0;flex-wrap:nowrap"><span class="mono" style="width:34px">I${j}</span><span class="cell ${c=='?'?'q':c=='0'?'v0':c=='1'?'v1':'vX'} ${st.mux.bad&&st.mux.bad.includes(j)?'bad':''}" onclick="muxCyc(${j})">${c}</span><span class="legend">select ${bin(j,sel)} &middot; rows ${j} &amp; ${j+K}</span>${j==sv?led(1,"y")+"<b style='color:#ffe066'>&larr; selected</b>":""}</div>`}).join("")}</div>
+  <span class="ic"><span class="notch"></span><b>MUX</b>${K}:1<br>S = ${bin(sv,sel)}</span>
+  <div class="prop ${out?'on':''}"><div class="emoji">${out?'💡':'⚫'}</div><b>${L.out} = ${out}</b></div></div></div>
+  <div class="row" style="margin-top:10px"><button class="ok" onclick="muxChk()">Check my multiplexer</button></div><div id="muxres"></div>`;
+  return h;
+}
+function muxCyc(j){const V=L.vars[0],o=["?","0","1",V,V+"′"],c=st.mux.sel[j]||"?";st.mux.sel[j]=o[(o.indexOf(c)+1)%5];st.mux.bad=null;Snd.click();render()}
+function muxChk(){
+  const n=L.vars.length,K=1<<(n-1),V=L.vars[0],bad=[];st.tries++;
+  for(let j=0;j<K;j++){
+    const f0=L.ones.includes(j)?1:0,f1=L.ones.includes(j+K)?1:0;
+    const want=f0==f1?String(f0):f0==0?V:V+"′";
+    if((st.mux.sel[j]||"?")!==want)bad.push(j);
+  }
+  st.mux.bad=bad;
+  if(bad.length){render();return Volt.say(`Input I<sub>${bad[0]}</sub> is wrong (red). Look at rows ${bad[0]} and ${bad[0]+K} in the truth table: if both are 1 use <b>1</b>, both 0 use <b>0</b>; if only the ${V}=1 row is 1 use <b>${V}</b>; if only the ${V}=0 row is 1 use <b>${V}&prime;</b>.`,"sad")}
+  const stars=st.tries<=1?3:st.tries<=3?2:1;award(stars);render();
+  $("#muxres").innerHTML=`<p class="good" style="font-size:20px">Multiplexer correct! <span class="stars" style="font-size:26px">${"★".repeat(stars)}${"☆".repeat(3-stars)}</span></p>${nextBtns()}`;
+  confetti();Volt.say("A single MUX chip replaced a whole circuit. That's the power of select lines!","happy");
+}
+
+// ================= kind levels: brief + workshop =================
+function headCard(stp){
+  return `<div class="card"><div class="row"><h2 style="margin:0">${L.icon} Case ${L.i+1}: ${L.title}</h2><span class="sp"></span>${st.step>0?`<button class="sm pink" id="casebtn" onclick="toggleCase()">📜 ${st.showCase?"Hide":"Show"} the original case</button>`:""}<button class="sm" onclick="menu()">Case files</button></div>${stp}<div id="casepanel">${casePanel()}</div></div>`;
+}
+function casePanel(){
+  if(!st.showCase||st.step==0)return"";
+  return `<div class="card tint pop" style="margin:10px 0 0;border-style:dashed"><h2>📜 The original case</h2><p style="font-size:17px;margin:4px 0">${L.brief}</p>
+  <p class="mut" style="margin:2px 0">Inputs: <b class="mono">${L.vars.join(", ")}</b> &nbsp; Output${OUTS().length>1?"s":""}: <b class="mono">${OUTS().map(o=>o.name).join(", ")}</b></p>
+  ${L.lesson?`<div style="margin:6px 0">${L.lesson}</div>`:""}${scene(st.row,o0(st.row))}<div class="mut" style="margin-top:4px">(picture shows input row ${st.row})</div></div>`;
+}
+function toggleCase(){st.showCase=!st.showCase;$("#casepanel").innerHTML=casePanel();const b=$("#casebtn");if(b)b.innerHTML="📜 "+(st.showCase?"Hide":"Show")+" the original case";Snd.click()}
+function renderKind(){
+  const stp=["1 Brief","2 "+(L.kind=="mux"?"Wire the MUX":"Build & test")];
+  const sx=`<div class="stepper">${stp.map((s,i)=>`<span class="${(i==0&&st.step==0)||(i==1&&st.step==4)?'cur':(i==0&&st.step==4?'done':'')}">${s}</span>`).join("")}</div>`;
+  let h=headCard(sx);
+  if(st.step==0){
+    h+=`<div class="card"><h2>The brief</h2><p style="font-size:18px">${L.brief}</p>${L.lesson?`<div class="card tint" style="margin:8px 0">${L.lesson}</div>`:""}
+    <div class="two"><div>${specTable()}</div><div class="card tint" id="probe" style="margin:0"><div class="row" style="margin-bottom:6px"><b>Try it:</b>${L.vars.map((v,i)=>lever(bitsOf(st.row)[i],v,`rowTog(${i})`)).join("")}<span class="pill">row ${st.row}</span></div>${scene(st.row,o0(st.row))}</div></div>
+    <p class="mut">Click a table row or flip the switches to see what the finished circuit must do.</p>
+    <button class="pri" onclick="kindGo()">Open the workshop &rarr;</button></div>`;
+  }else h+=`<div class="card"><h2>${L.kind=="mux"?"Multiplexer workshop":"Workshop"}</h2>${L.kind=="mux"?muxHTML():wbHTML()}</div>`;
+  $("#app").innerHTML=h;$("#tot").textContent="★ "+sumStars();
+  if(st.step==4&&L.kind!="mux"){ed=wb;edMount(wb,"#edhost")}
+}
+function specTable(){
+  const n=L.vars.length,O=OUTS();
+  let t=`<table class="tt"><tr>${L.vars.map(v=>`<th>${v}</th>`).join("")}${O.map(o=>`<th>${o.name}</th>`).join("")}</tr>`;
+  for(let m=0;m<(1<<n);m++)t+=`<tr class="${m==st.row?'sel':''}" onclick="st.row=${m};render()">${bitsOf(m).map(b=>`<td>${b}</td>`).join("")}${O.map(o=>`<td><b>${o.ones.includes(m)?1:0}</b></td>`).join("")}</tr>`;
+  return t+"</table>";
+}
+function kindGo(){st.step=4;if(L.kind!="mux"){st.tab="wb";if(!wb)wbInit()}render();Volt.say(L.kind=="mux"?"Tap each data input to set it. Which of <b>0, 1, A, A&prime;</b> does it need?":"Add your parts, then wire them. The <b>📜 button</b> reopens the case any time.","neutral")}
+
+menu();
+</script></body></html>
