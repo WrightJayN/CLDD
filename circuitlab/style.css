@@ -271,3 +271,11 @@ button,.tab,.step,.pi,.dots span{touch-action:manipulation;-webkit-tap-highlight
 .sim.full .tools{z-index:5}
 @media(max-width:700px){.sim.full{flex-direction:column}.sim.full .cv{flex:1}}
 body.simfull{overflow:hidden}
+
+/* ---------- toolbar above the canvas on tablets too ---------- */
+@media(max-width:1100px){
+  .cv{display:flex;flex-direction:column}
+  .cv svg{flex:1;min-height:0;height:auto}
+  .tools{position:static;order:-1;flex:none;left:auto;right:auto;top:auto;flex-wrap:nowrap;overflow-x:auto;justify-content:flex-start;background:var(--bg2);border:0;border-bottom:1px solid var(--line);border-radius:0;padding:6px}
+  .tools button{flex:none;white-space:nowrap}.tools .zl{flex:none}
+}
