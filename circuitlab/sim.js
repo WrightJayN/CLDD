@@ -39,7 +39,7 @@ class Sim{
   constructor(host,o){
     this.o=Object.assign({palette:["IN","OUT","CLK","AND","OR","NOT","NAND","NOR","XOR","XNOR","SR","DL","DFF","TFF","JKFF"],compact:false,readonly:false,onchange:null,onselect:null,tip:true},o||{});
     this.s={comps:[],wires:[],nid:1};this.sel=null;this.msel=[];this.tmp=null;this.drag=null;this.hist=[];this.redo_=[];
-    host.innerHTML=`<div class="sim ${this.o.compact?'compact':''}">${this.o.readonly?"":`<div class="pal">${this.palHTML()}</div>`}<div class="cv" tabindex="0"><svg></svg>${this.o.readonly?"":`<div class="tools"><button data-a="undo" title="Undo (Ctrl+Z)">Undo</button><button data-a="redo" title="Redo (Ctrl+Y)">Redo</button><button data-a="copy" title="Copy (Ctrl+C)">Copy</button><button data-a="paste" title="Paste (Ctrl+V)">Paste</button><button data-a="zout" title="Zoom out">-</button><span class="zl">100%</span><button data-a="zin" title="Zoom in">+</button><button data-a="fitAll" title="Fit circuit in view">Fit</button><button data-a="selAll" title="Select everything (Ctrl+A)">All</button><button data-a="delSel" title="Delete the selection (Delete)">Delete</button><button data-a="togHand" title="Pan mode: drag the canvas with one finger">Pan</button></div><div class="mini" title="Minimap: click or drag to move around"><svg width="150" height="100"></svg></div>`}${this.o.tip&&!this.o.readonly?'<div class="tip">Drag parts in. Drag from a dot to a dot to wire. Click a switch to flip it. Delete removes the selection.</div>':""}</div></div>`;
+    host.innerHTML=`<div class="sim ${this.o.compact?'compact':''}">${this.o.readonly?"":`<div class="pal">${this.palHTML()}</div>`}<div class="cv" tabindex="0"><svg></svg>${this.o.readonly?"":`<div class="tools"><button data-a="undo" title="Undo (Ctrl+Z)">Undo</button><button data-a="redo" title="Redo (Ctrl+Y)">Redo</button><button data-a="copy" title="Copy (Ctrl+C)">Copy</button><button data-a="paste" title="Paste (Ctrl+V)">Paste</button><button data-a="zout" title="Zoom out">-</button><span class="zl">100%</span><button data-a="zin" title="Zoom in">+</button><button data-a="fitAll" title="Fit circuit in view">Fit</button><button data-a="selAll" title="Select everything (Ctrl+A)">All</button><button data-a="delSel" title="Delete the selection (Delete)">Delete</button><button data-a="togFull" title="Make the sandbox fill the screen">Full</button><button data-a="togHand" title="Pan mode: drag the canvas with one finger">Pan</button></div><button class="xfull pri" data-x="1">Exit full screen</button><div class="mini" title="Minimap: click or drag to move around"><svg width="150" height="100"></svg></div>`}${this.o.tip&&!this.o.readonly?'<div class="tip">Drag parts in. Drag from a dot to a dot to wire. Click a switch to flip it. Delete removes the selection.</div>':""}</div></div>`;
     this.root=host.firstElementChild;this.cv=this.root.querySelector(".cv");this.svg=this.cv.querySelector("svg");
     this.W=900;this.H=520;this.v={x:0,y:0,k:1};
     if(!this.o.readonly){
@@ -58,6 +58,8 @@ class Sim{
         if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()=="a"){e.preventDefault();this.msel=this.s.comps.map(c=>c.id);this.sel=null;this.render();return}
         if(e.key=="Delete"||e.key=="Backspace"){if(!/INPUT|SELECT/.test(e.target.tagName)){e.preventDefault();this.delSel()}}});
     }
+    const xb=this.root.querySelector(".xfull");if(xb)xb.addEventListener("click",()=>this.togFull(false));
+    document.addEventListener("fullscreenchange",this.fc=()=>{if(!document.fullscreenElement&&this.full&&this.fsApi){this.togFull(false)}});
     this.pts=new Map();this.lp=null;
     this.svg.addEventListener("pointerdown",e=>{ // touch: two fingers pan and pinch-zoom, a long press opens the menu
       if(e.pointerType!="touch"||this.o.readonly)return;
@@ -102,7 +104,7 @@ class Sim{
     if(!cs.length){x0=y0=0;x1=300;y1=150}
     this.svg.setAttribute("viewBox",`${x0} ${y0} ${x1-x0} ${y1-y0}`);this.svg.style.maxHeight="300px";this.render();
   }
-  destroy(){document.removeEventListener("pointermove",this.mmv);document.removeEventListener("pointerup",this.mup);document.removeEventListener("pointerdown",this.cm);document.removeEventListener("pointermove",this.mv);document.removeEventListener("pointermove",this.tm);document.removeEventListener("pointerup",this.tu);document.removeEventListener("pointercancel",this.tu);clearTimeout(this.lp);document.removeEventListener("pointerup",this.up);if(this.ro)this.ro.disconnect()}
+  destroy(){document.removeEventListener("pointermove",this.mmv);document.removeEventListener("pointerup",this.mup);document.removeEventListener("pointerdown",this.cm);document.removeEventListener("fullscreenchange",this.fc);if(this.full)document.body.classList.remove("simfull");document.removeEventListener("pointermove",this.mv);document.removeEventListener("pointermove",this.tm);document.removeEventListener("pointerup",this.tu);document.removeEventListener("pointercancel",this.tu);clearTimeout(this.lp);document.removeEventListener("pointerup",this.up);if(this.ro)this.ro.disconnect()}
   // ---- model ----
   comp(id){return this.s.comps.find(c=>c.id==id)}
   load(o){this.s=JSON.parse(JSON.stringify(o));this.s.comps.forEach(c=>{c.x=Math.round(c.x/10)*10;c.y=Math.round(c.y/10)*10});this.sel=null;this.msel=[];this.hist=[JSON.stringify(this.s)];this.redo_=[];this.v={x:0,y:0,k:1};this.size()}
@@ -244,6 +246,10 @@ class Sim{
     this.drag={id:c.id,dx:30,dy:20,sx:e.clientX,sy:e.clientY,fresh:true,moved:false};this.cv.focus();this.select(c.id,"c");
   }
   selAll(){this.msel=this.s.comps.map(c=>c.id);this.sel=null;this.render()}
+  togFull(on){on=on===undefined?!this.full:!!on;this.full=on;this.root.classList.toggle("full",on);document.body.classList.toggle("simfull",on);
+    if(on){this.fsApi=false;const f=this.root.requestFullscreen||this.root.webkitRequestFullscreen;if(f)try{const p=f.call(this.root);this.fsApi=true;if(p&&p.catch)p.catch(()=>{this.fsApi=false})}catch(e){this.fsApi=false}}
+    else{this.fsApi=false;if(document.fullscreenElement&&document.exitFullscreen)try{document.exitFullscreen()}catch(e){}}
+    setTimeout(()=>this.size(),60);setTimeout(()=>this.size(),350);const b=this.cv.querySelector("[data-a=togFull]");if(b)b.textContent=on?"Exit":"Full"}
   togHand(){this.hand=!this.hand;this.box=this.drag=this.tmp=this.wd=null;const b=this.cv.querySelector("[data-a=togHand]");if(b){b.style.borderColor=this.hand?"var(--fire)":"";b.style.color=this.hand?"var(--fire)":""}this.cv.style.cursor=this.hand?"grab":"";}
   down(e){
     if(e.button===2||this.pinch||(e.pointerType=="touch"&&this.pts&&this.pts.size>1))return;
