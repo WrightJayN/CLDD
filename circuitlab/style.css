@@ -237,3 +237,5 @@ button,.tab,.step,.pi,.dots span{touch-action:manipulation;-webkit-tap-highlight
   #opts .box{min-width:0;width:92%}
   .ctx{min-width:170px}
 }
+
+.cv{touch-action:none;overscroll-behavior:contain}.cv *{touch-action:none}
