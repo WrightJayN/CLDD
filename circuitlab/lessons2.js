@@ -22,11 +22,11 @@ LESSONS.push(
 {id:"add",cls:2,title:"Adders",key:"Half adder: S = A XOR B, C = A AND B. A full adder also takes a carry in: two half adders plus an OR make one.",
  reel:[
  {ms:7000,cap:"Binary addition works like decimal: add a column, carry when it overflows. 1 plus 1 is 10, so the sum bit is 0 and the carry is 1.",h:()=>`<div class="eq mono">${R(200,`1 + 1 = <b>10</b>`)}</div>${R(2000,`<div class="tag">sum bit S = 0</div> <div class="tag">carry C = 1</div>`)}`},
- {ms:8500,cap:"A half adder adds two bits. It has two outputs: the sum S and the carry C.",h:()=>TTM(["A","B"],["S","C"],all(2,(a,b)=>[a^b,a&b]),{d0:300,gap:300})},
- {ms:8000,cap:"Look at each column. S is 1 when the inputs differ: that is XOR. C is 1 only when both are 1: that is AND.",h:()=>`<div style="display:flex;gap:30px;justify-content:center;align-items:center">${R(200,`<div>S = A ⊕ B</div>${gsvg("XOR")}`)}${R(2400,`<div>C = A · B</div>${gsvg("AND")}`)}</div>`},
- {ms:9000,cap:"So a half adder is one XOR and one AND sharing the inputs A and B. Click the switches.",h:()=>mnt("h1",HALF([1,1]))},
- {ms:10000,cap:"A full adder also takes a carry in, Ci. Build it from two half adders, then OR their two carries. Click the switches.",h:()=>mnt("f1",FULL([1,1,1]))},
- {ms:7500,cap:"The equations: S = A xor B xor Ci. Carry out = AB + Ci(A xor B). Chain full adders to add longer numbers.",h:()=>`<div class="eq mono">${R(200,`S = A ⊕ B ⊕ Ci`)}${R(1800,`Cout = AB + Ci(A ⊕ B)`)}</div>`}
+ {ms:8500,cap:"A half adder adds two bits. It has two outputs: the sum, called S, and the carry, called C.",h:()=>TTM(["A","B"],["S","C"],all(2,(a,b)=>[a^b,a&b]),{d0:300,gap:300})},
+ {ms:8000,cap:"Look at each column. S is 1 when the inputs differ: that is exclusive-OR, or XOR. C is 1 only when both are 1: that is AND.",h:()=>`<div style="display:flex;gap:30px;justify-content:center;align-items:center">${R(200,`<div>S = A ⊕ B</div>${gsvg("XOR")}`)}${R(2400,`<div>C = A · B</div>${gsvg("AND")}`)}</div>`},
+ {ms:9000,cap:"So a half adder is one exclusive-OR gate and one AND gate sharing the inputs A and B. Click the switches.",h:()=>mnt("h1",HALF([1,1]))},
+ {ms:13500,cap:"A full adder also takes a carry in, called Ci, from the column before. Build it from two half adders: the first adds A and B, its sum goes into the second with Ci, and an OR gate combines the two carries into the carry out. Click the switches.",h:()=>mnt("f1",FULL([1,1,1]))},
+ {ms:7500,cap:"The equations: S equals A exclusive-OR B exclusive-OR Ci. Carry out equals A B plus Ci times (A exclusive-OR B). Chain full adders to add longer numbers.",h:()=>`<div class="eq mono">${R(200,`S = A ⊕ B ⊕ Ci`)}${R(1800,`Cout = AB + Ci(A ⊕ B)`)}</div>`}
  ],
  qs:[
  {type:"num",q:"Add in binary: 1 + 1 + 1. Write the two-bit answer (carry then sum).",a:["11"],ph:"two bits",why:"Three ones make 3, which is 11 in binary: sum 1, carry 1."},
@@ -39,11 +39,11 @@ LESSONS.push(
 
 {id:"mux",cls:2,title:"Multiplexers",key:"A multiplexer picks one of several inputs using select lines. n select lines choose among 2^n inputs.",
  reel:[
- {ms:6500,cap:"A multiplexer, or MUX, is a data selector. Many inputs, one output, and select lines decide which input gets through.",h:()=>`<div class="eq mono">${R(200,`<b>many inputs</b> → MUX → <b>one output</b>`)}</div>${R(1800,`<div class="tag">select lines choose</div>`)}`},
- {ms:8500,cap:"2-to-1 MUX. When S is 0 the output Y copies A. When S is 1 it copies B.",h:()=>TT(["S","A","B"],(s,a,b)=>s?b:a,{out:"Y",d0:300,gap:250})},
+ {ms:6500,cap:"A multiplexer, or MUX, is a data selector. Many inputs, one output, and the select lines decide which input gets through.",h:()=>`<div class="eq mono">${R(200,`<b>many inputs</b> → MUX → <b>one output</b>`)}</div>${R(1800,`<div class="tag">select lines choose</div>`)}`},
+ {ms:8500,cap:"Two-to-one multiplexer. When S is 0 the output Y copies A. When S is 1 it copies B.",h:()=>TT(["S","A","B"],(s,a,b)=>s?b:a,{out:"Y",d0:300,gap:250})},
  {ms:7500,cap:"Take the rows where Y is 1 and write the sum of products: Y = S′A + SB. Same method as Class 1.",h:()=>`<div class="eq mono">${R(200,`Y = S${P}A + S B`)}</div>${R(2000,`<div class="tag">S=0 passes A</div> <div class="tag">S=1 passes B</div>`)}`},
- {ms:9500,cap:"Circuit: a NOT on S, two ANDs, one OR. Flip S and watch which input reaches Y.",h:()=>mnt("m1",MUX([0,1,0]))},
- {ms:8500,cap:"A 4-to-1 MUX has four data inputs, so it needs two select lines S1 S0 to name which one passes.",h:()=>TTM(["S1","S0"],["Y"],[[[0,0],["I0"]],[[0,1],["I1"]],[[1,0],["I2"]],[[1,1],["I3"]]],{d0:300,gap:350})},
+ {ms:9500,cap:"Circuit: a NOT gate on S, two AND gates and one OR gate. Flip S and watch which input reaches Y.",h:()=>mnt("m1",MUX([0,1,0]))},
+ {ms:8500,cap:"A four-to-one multiplexer has four data inputs, so it needs two select lines S1 S0 to name which one passes.",h:()=>TTM(["S1","S0"],["Y"],[[[0,0],["I0"]],[[0,1],["I1"]],[[1,0],["I2"]],[[1,1],["I3"]]],{d0:300,gap:350})},
  {ms:7000,cap:"Rule: n select lines choose among 2 to the power n inputs. 3 lines give 8 inputs, 4 lines give 16.",h:()=>`<div class="eq mono">${R(200,`inputs = 2<sup>n</sup>`)}</div>${R(1800,`<div class="tag">n = 2 → 4 inputs</div> <div class="tag">n = 3 → 8 inputs</div>`)}`}
  ],
  qs:[
@@ -58,11 +58,11 @@ LESSONS.push(
 {id:"dec",cls:2,title:"Decoders",key:"A decoder turns an n-bit code into one active output out of 2^n. Each output is a minterm of the inputs.",
  reel:[
  {ms:6500,cap:"A decoder reads a binary code and switches on exactly one output line. n inputs give 2 to the power n outputs.",h:()=>`<div class="eq mono">${R(200,`<b>n-bit code</b> → decoder → <b>one line on</b>`)}</div>${R(1800,`<div class="tag">2 inputs → 4 outputs</div>`)}`},
- {ms:9000,cap:"2-to-4 decoder: A B = 00 lights Y0, 01 lights Y1, 10 lights Y2, 11 lights Y3.",h:()=>TTM(["A","B"],["Y0","Y1","Y2","Y3"],all(2,(a,b)=>[!a&&!b,!a&&b,a&&!b,a&&b]),{d0:300,gap:350})},
+ {ms:9000,cap:"Two-to-four decoder: A B = 00 lights Y0, 01 lights Y1, 10 lights Y2, 11 lights Y3.",h:()=>TTM(["A","B"],["Y0","Y1","Y2","Y3"],all(2,(a,b)=>[!a&&!b,!a&&b,a&&!b,a&&b]),{d0:300,gap:350})},
  {ms:8000,cap:"Each output is a minterm: Y0 = A′B′, Y1 = A′B, Y2 = AB′, Y3 = AB. This is the minterm idea from Class 1.",h:()=>`<div class="eq mono">${R(200,`Y0 = A${P}B${P}`)}${R(900,`Y1 = A${P}B`)}${R(1600,`Y2 = A B${P}`)}${R(2300,`Y3 = A B`)}</div>`},
  {ms:10000,cap:"Circuit: two NOT gates and four AND gates. Click A and B and see which line lights.",h:()=>mnt("d1",DEC([1,0]))},
- {ms:8000,cap:"Add an enable input E: AND every output with E. When E is 0 all outputs are off. Small decoders then combine into big ones.",h:()=>`<div class="eq mono">${R(200,`Yi = E · mi`)}</div>${R(1800,`<div class="tag">E = 0 → all off</div> <div class="tag">E = 1 → normal</div>`)}`},
- {ms:6500,cap:"Decoders pick one memory address, drive 7-segment displays and select chips in a computer.",h:()=>`<div style="display:flex;gap:14px;justify-content:center;flex-wrap:wrap">${R(200,`<div class="tag">memory address</div>`)}${R(900,`<div class="tag">7-segment display</div>`)}${R(1600,`<div class="tag">chip select</div>`)}</div>`}
+ {ms:8000,cap:"Add an enable input, called E: AND every output with E. When E is 0 all outputs are off. Small decoders then combine into big ones.",h:()=>`<div class="eq mono">${R(200,`Yi = E · mi`)}</div>${R(1800,`<div class="tag">E = 0 → all off</div> <div class="tag">E = 1 → normal</div>`)}`},
+ {ms:6500,cap:"Decoders pick one memory address, drive seven-segment displays and select chips in a computer.",h:()=>`<div style="display:flex;gap:14px;justify-content:center;flex-wrap:wrap">${R(200,`<div class="tag">memory address</div>`)}${R(900,`<div class="tag">7-segment display</div>`)}${R(1600,`<div class="tag">chip select</div>`)}</div>`}
  ],
  qs:[
  {type:"num",q:"How many outputs does a 3-to-8 decoder have?",a:["8"],ph:"number",why:"2³ = 8 outputs."},
@@ -76,7 +76,7 @@ LESSONS.push(
 {id:"enc",cls:2,title:"Encoders",key:"An encoder does the reverse of a decoder: one active input becomes a binary code. A priority encoder picks the highest active input when several are on.",
  reel:[
  {ms:7000,cap:"An encoder is the opposite of a decoder. 2 to the power n input lines go in, an n-bit code comes out: the number of the active input.",h:()=>`<div class="eq mono">${R(200,`<b>one line on</b> → encoder → <b>n-bit code</b>`)}</div>${R(1800,`<div class="tag">4 inputs → 2 bits</div>`)}`},
- {ms:9000,cap:"4-to-2 encoder: D0 gives 00, D1 gives 01, D2 gives 10, D3 gives 11.",h:()=>TTM(["D0","D1","D2","D3"],["A1","A0"],[[[1,0,0,0],[0,0]],[[0,1,0,0],[0,1]],[[0,0,1,0],[1,0]],[[0,0,0,1],[1,1]]],{d0:300,gap:400})},
+ {ms:9000,cap:"Four-to-two encoder: D0 gives 00, D1 gives 01, D2 gives 10, D3 gives 11.",h:()=>TTM(["D0","D1","D2","D3"],["A1","A0"],[[[1,0,0,0],[0,0]],[[0,1,0,0],[0,1]],[[0,0,1,0],[1,0]],[[0,0,0,1],[1,1]]],{d0:300,gap:400})},
  {ms:8000,cap:"Read the output columns. A1 is 1 for D2 and D3. A0 is 1 for D1 and D3. D0 needs no gate: 00 is the default.",h:()=>`<div class="eq mono">${R(200,`A1 = D2 + D3`)}${R(1500,`A0 = D1 + D3`)}</div>`},
  {ms:9500,cap:"Circuit: just two OR gates. Click one input at a time.",h:()=>mnt("e1",ENC([0,0,1,0]))},
  {ms:8000,cap:"Problem: if two inputs are on at once the code is wrong. D1 and D2 together give 11, which looks like D3.",h:()=>`<div class="eq mono">${R(200,`D1 = 1, D2 = 1`)}${R(1500,`A1 A0 = <b>11</b> ✗`)}</div>`},

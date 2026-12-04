@@ -15,10 +15,10 @@ LESSONS.push(
 {id:"lat",cls:3,title:"Latches",key:"Combinational circuits only look at the present inputs. Sequential circuits remember. The simplest memory is the SR latch (set, reset, hold); the D latch stores D while enable is 1.",
  reel:[
  {ms:7500,cap:"Combinational circuits forget: the output depends only on the current inputs. Sequential circuits remember: the output depends on the inputs and on stored state.",h:()=>`<div style="display:flex;gap:18px;justify-content:center;flex-wrap:wrap">${R(200,`<div class="tag">combinational: output = f(inputs)</div>`)}${R(1800,`<div class="tag">sequential: output = f(inputs, state)</div>`)}</div>`},
- {ms:9000,cap:"The simplest memory is the SR latch. S sets Q to 1, R resets Q to 0, and with both off it holds the last value.",h:()=>TTM(["S","R"],["Q next"],[[[0,0],["holds Q"]],[[0,1],["0"]],[[1,0],["1"]],[[1,1],["invalid"]]],{d0:300,gap:450})},
+ {ms:9000,cap:"The simplest memory is the set-reset latch, or SR latch. S sets the output Q to 1, R resets Q to 0, and with both off it holds the last value.",h:()=>TTM(["S","R"],["Q next"],[[[0,0],["holds Q"]],[[0,1],["0"]],[[1,0],["1"]],[[1,1],["invalid"]]],{d0:300,gap:450})},
  {ms:10000,cap:"Try it: click S on, then off again. Q stays 1. That is memory. Click R to clear it.",h:()=>mnt("sr1",SRD([0,0,0]))},
  {ms:7000,cap:"S = R = 1 asks the latch to set and reset at once. There is no valid answer, so designers avoid that input.",h:()=>`<div class="eq mono">${R(200,`S = 1, R = 1 → <b>forbidden</b>`)}</div>`},
- {ms:10000,cap:"The D latch removes the problem. One data input D and an enable EN. While EN is 1, Q follows D. When EN is 0, Q is frozen.",h:()=>mnt("dl1",DLD([1,0,0]))},
+ {ms:10000,cap:"The D latch removes the problem. It has one data input, D, and an enable input, EN. While EN is 1, Q follows D. When EN is 0, Q is frozen.",h:()=>mnt("dl1",DLD([1,0,0]))},
  {ms:7500,cap:"A latch is level sensitive: it listens the whole time enable is high. Next we meet flip-flops, which listen at one instant only.",h:()=>`<div class="eq mono">${R(200,`EN = 1 → Q follows D`)}${R(1500,`EN = 0 → Q holds`)}</div>`}
  ],
  qs:[
@@ -33,10 +33,10 @@ LESSONS.push(
 {id:"ff",cls:3,title:"Flip-flops",key:"A flip-flop changes only on the rising edge of the clock. D copies its input, T toggles, JK can hold, set, reset or toggle.",
  reel:[
  {ms:7500,cap:"Latches change whenever enable is high, which is hard to control. A flip-flop changes only at one instant: the rising edge of the clock, when it goes from 0 to 1.",h:()=>TICK+R(1500,`<div class="tag">everything changes together</div>`)},
- {ms:10500,cap:"D flip-flop: at each tick, Q becomes whatever D is. Set D, then click CLK.",h:()=>mnt("dff1",FFD("DFF","D",[1,0]))},
- {ms:10500,cap:"T flip-flop: if T is 1 the output toggles at each tick, if T is 0 it holds. Perfect for counting. Set T to 1 and click CLK several times.",h:()=>mnt("tff1",FFD("TFF","T",[1,0]))},
+ {ms:10500,cap:"D flip-flop: at each tick, Q becomes whatever D is. Set D, then click CLK, the clock button.",h:()=>mnt("dff1",FFD("DFF","D",[1,0]))},
+ {ms:10500,cap:"T flip-flop: the T stands for toggle. If T is 1 the output toggles at each tick, if T is 0 it holds. Perfect for counting. Set T to 1 and click the clock button CLK several times.",h:()=>mnt("tff1",FFD("TFF","T",[1,0]))},
  {ms:9500,cap:"JK flip-flop: J = 0, K = 0 holds. J = 0, K = 1 resets. J = 1, K = 0 sets. J = 1, K = 1 toggles.",h:()=>TTM(["J","K"],["Q next"],[[[0,0],["hold"]],[[0,1],["0 (reset)"]],[[1,0],["1 (set)"]],[[1,1],["toggle"]]],{d0:300,gap:450})},
- {ms:8500,cap:"Equations for the next value Q⁺: D flip-flop Q⁺ = D. T flip-flop Q⁺ = T xor Q. JK flip-flop Q⁺ = J Q′ + K′ Q.",h:()=>`<div class="eq mono">${R(200,`D: Q⁺ = D`)}${R(1500,`T: Q⁺ = T ⊕ Q`)}${R(2800,`JK: Q⁺ = JQ${P} + K${P}Q`)}</div>`}
+ {ms:8500,cap:"Equations for the next value of Q, written Q⁺: D flip-flop Q⁺ = D. T flip-flop Q⁺ = T exclusive-OR Q. JK flip-flop Q⁺ = J Q′ + K′ Q.",h:()=>`<div class="eq mono">${R(200,`D: Q⁺ = D`)}${R(1500,`T: Q⁺ = T ⊕ Q`)}${R(2800,`JK: Q⁺ = JQ${P} + K${P}Q`)}</div>`}
  ],
  qs:[
  {type:"mc",q:"A flip-flop changes its output when...",opts:["the clock rises from 0 to 1","any input changes","the clock is high","the clock is low"],a:0,why:"Edge triggered: only at the rising edge."},
@@ -67,10 +67,10 @@ LESSONS.push(
 {id:"mem",cls:3,title:"Memory",key:"A memory cell is a flip-flop that either loads a new bit or keeps its old one. RAM is a grid of cells; a decoder picks one word. n address lines give 2^n words.",
  reel:[
  {ms:7000,cap:"Memory is stored bits. One cell is a D flip-flop plus a control that decides when to load a new value and when to keep the old one.",h:()=>`<div class="eq mono">${R(200,`cell = <b>flip-flop</b> + <b>load control</b>`)}</div>`},
- {ms:11500,cap:"If Load is 1 the cell copies D at the tick. If Load is 0 it feeds Q back into itself and keeps its value. That is a 2-to-1 multiplexer in front of the flip-flop. Try it.",h:()=>mnt("cell1",CELL())},
- {ms:8500,cap:"RAM stacks many words. The address goes into a decoder that selects exactly one word. A read or write control says whether to output the word or load a new one.",h:()=>`<div class="eq mono">${R(200,`address → <b>decoder</b> → one word selected`)}</div>${R(1800,`<div class="tag">read: word → data out</div> <div class="tag">write: data in → word</div>`)}`},
+ {ms:13000,cap:"The load control is a switch. If Load is 1 the cell takes in the new bit D at the tick. If Load is 0 it feeds Q back into itself and keeps its value. That is a 2-to-1 multiplexer in front of the flip-flop. Try it.",h:()=>mnt("cell1",CELL())},
+ {ms:8500,cap:"Random access memory, or RAM, stacks many words. The address goes into a decoder that selects exactly one word. A read or write control says whether to output the word or load a new one.",h:()=>`<div class="eq mono">${R(200,`address → <b>decoder</b> → one word selected`)}</div>${R(1800,`<div class="tag">read: word → data out</div> <div class="tag">write: data in → word</div>`)}`},
  {ms:8500,cap:"Size rule: n address lines select 2 to the power n words. 4 address lines and 8-bit words give 16 words of 8 bits, 128 bits in total.",h:()=>`<div class="eq mono">${R(200,`words = 2<sup>n</sup>`)}${R(1500,`bits = words × width`)}</div>${R(2800,`<div class="tag">4 lines, 8-bit → 16 × 8 = 128 bits</div>`)}`},
- {ms:7500,cap:"RAM forgets when power is off. ROM keeps fixed data: it is a decoder feeding OR gates, exactly the pieces from Class 2.",h:()=>`<div style="display:flex;gap:14px;justify-content:center;flex-wrap:wrap">${R(200,`<div class="tag">RAM: read and write, volatile</div>`)}${R(1300,`<div class="tag">ROM: decoder + OR gates, fixed</div>`)}</div>`}
+ {ms:7500,cap:"RAM forgets when power is off. Read-only memory, or ROM, keeps fixed data and holds start-up instructions: it is a decoder feeding OR gates, exactly the pieces from Class 2.",h:()=>`<div style="display:flex;gap:14px;justify-content:center;flex-wrap:wrap">${R(200,`<div class="tag">RAM: read and write, volatile</div>`)}${R(1300,`<div class="tag">ROM: decoder + OR gates, fixed</div>`)}</div>`}
  ],
  qs:[
  {type:"num",q:"How many words can 10 address lines select?",a:["1024"],ph:"number",why:"2¹⁰ = 1024."},
