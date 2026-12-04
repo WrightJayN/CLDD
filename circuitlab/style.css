@@ -309,3 +309,25 @@ body.simfull{overflow:hidden}
   .cv{height:auto!important;min-height:0!important;flex:1}
   .qcard h2{font-size:17px}.opts{margin:8px 0}.opts button{padding:8px 12px}
 }
+
+/* ---------- polish: themed scrollbars, landscape strips ---------- */
+*{scrollbar-width:thin;scrollbar-color:#4a4d55 transparent}
+*::-webkit-scrollbar{width:8px;height:8px}
+*::-webkit-scrollbar-thumb{background:#4a4d55;border-radius:4px}
+*::-webkit-scrollbar-track{background:transparent}
+.tabs{scrollbar-width:none}.tabs::-webkit-scrollbar{display:none}
+@media(max-height:520px) and (orientation:landscape){
+  .tabs{height:40px;align-items:flex-end;padding-top:2px}.tab{padding:6px 12px;line-height:1.2}
+  .mini,.cv .tip{display:none}
+  .pal{scrollbar-width:none}.pal::-webkit-scrollbar{display:none}
+}
+
+/* ---------- portrait lab: compact chrome, bigger canvas ---------- */
+@media(max-width:700px) and (orientation:portrait){
+  #lab .top{height:40px}
+  #lab .tabs{height:34px}#lab .tab{padding:4px 12px}
+  #lab .center{margin:6px!important}
+  #lab .pal{padding:4px;gap:5px;border-radius:6px}
+  #lab .pi{padding:2px 8px;font-size:12px;gap:5px}#lab .pi svg{width:34px;height:22px}
+  #lab .cv{height:calc(100dvh - 160px);min-height:300px}
+}
