@@ -202,3 +202,38 @@ table.tt tr.wrong td{background:#3a1f1b}
 .wsscore{display:flex;gap:22px;justify-content:center;margin:18px 0}.wsscore div{display:flex;flex-direction:column}.wsscore b{font-size:30px;color:var(--fire)}.wsscore span{font-size:12px;color:var(--mut)}
 .g-body.ffon{stroke:#ffb703}
 .plh{font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--mut);margin:8px 2px 0}
+
+/* ---------- phones and tablets ---------- */
+html,body{-webkit-text-size-adjust:100%;overscroll-behavior:none}
+button,.tab,.step,.pi,.dots span{touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+.screen{padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
+@media(pointer:coarse){button{min-height:40px}.tools button{min-height:34px;padding:4px 12px}.tab{padding:8px 14px}.step{padding:12px 14px}.opts button{padding:12px 14px}.pin{stroke-width:3}}
+@media(max-width:700px){
+  body{font-size:14px}
+  .mframe{inset:10px}.mtitle{font-size:34px;left:20px;top:18px}.msub{left:22px;top:60px}
+  #menucirc{left:2%;width:96%;top:15%;height:44%}
+  .mbtns{left:20px;right:20px;bottom:44px;width:auto;flex-direction:row}.mbtns button{flex:1;padding:12px 6px;font-size:16px}
+  .mhint{left:20px;right:20px;bottom:14px}
+  .top{height:48px;gap:8px;padding:0 10px}.top .ttl{font-size:14px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .tabs{height:44px}
+  .work{flex-direction:column;overflow:auto}
+  .side,.side.r{width:auto;flex:none;margin:8px 8px 0}
+  #class .side{max-height:none}.step{padding:10px 12px}
+  .center{flex:none;margin:8px;overflow:visible}
+  .stage{padding:10px;min-height:240px}.cap{font-size:16px;min-height:72px}
+  .reel{min-height:0}.reel .vid{max-height:42vh}
+  .bit{width:44px;height:52px;font-size:24px}.pv{width:44px}
+  .km .c{width:52px;height:46px}.eq{font-size:19px}
+  table.tt{font-size:14px}table.tt th,table.tt td{padding:4px 9px}
+  .sim{flex-direction:column;height:auto;min-height:0}
+  .sim.compact{height:auto}
+  .pal{width:auto;flex-direction:row;flex-wrap:wrap;max-height:none;overflow:visible;gap:5px;padding:6px}
+  .pal h4{width:100%;margin:2px 4px 0}
+  .pi{padding:6px 9px}
+  .cv{flex:none;height:56vh;min-height:300px}
+  .mini,.cv .tip{display:none}
+  .tools{flex-wrap:wrap;justify-content:flex-end;left:8px;right:8px}
+  .plist{min-width:0;max-height:55vh}
+  #opts .box{min-width:0;width:92%}
+  .ctx{min-width:170px}
+}

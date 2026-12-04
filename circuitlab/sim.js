@@ -39,7 +39,7 @@ class Sim{
   constructor(host,o){
     this.o=Object.assign({palette:["IN","OUT","CLK","AND","OR","NOT","NAND","NOR","XOR","XNOR","SR","DL","DFF","TFF","JKFF"],compact:false,readonly:false,onchange:null,onselect:null,tip:true},o||{});
     this.s={comps:[],wires:[],nid:1};this.sel=null;this.msel=[];this.tmp=null;this.drag=null;this.hist=[];this.redo_=[];
-    host.innerHTML=`<div class="sim ${this.o.compact?'compact':''}">${this.o.readonly?"":`<div class="pal">${this.palHTML()}</div>`}<div class="cv" tabindex="0"><svg></svg>${this.o.readonly?"":`<div class="tools"><button data-a="undo" title="Undo (Ctrl+Z)">Undo</button><button data-a="redo" title="Redo (Ctrl+Y)">Redo</button><button data-a="copy" title="Copy (Ctrl+C)">Copy</button><button data-a="paste" title="Paste (Ctrl+V)">Paste</button><button data-a="zout" title="Zoom out">-</button><span class="zl">100%</span><button data-a="zin" title="Zoom in">+</button><button data-a="fitAll" title="Fit circuit in view">Fit</button></div><div class="mini" title="Minimap: click or drag to move around"><svg width="150" height="100"></svg></div>`}${this.o.tip&&!this.o.readonly?'<div class="tip">Drag parts in. Drag from a dot to a dot to wire. Click a switch to flip it. Delete removes the selection.</div>':""}</div></div>`;
+    host.innerHTML=`<div class="sim ${this.o.compact?'compact':''}">${this.o.readonly?"":`<div class="pal">${this.palHTML()}</div>`}<div class="cv" tabindex="0"><svg></svg>${this.o.readonly?"":`<div class="tools"><button data-a="undo" title="Undo (Ctrl+Z)">Undo</button><button data-a="redo" title="Redo (Ctrl+Y)">Redo</button><button data-a="copy" title="Copy (Ctrl+C)">Copy</button><button data-a="paste" title="Paste (Ctrl+V)">Paste</button><button data-a="zout" title="Zoom out">-</button><span class="zl">100%</span><button data-a="zin" title="Zoom in">+</button><button data-a="fitAll" title="Fit circuit in view">Fit</button><button data-a="togHand" title="Pan mode: drag the canvas with one finger">Pan</button></div><div class="mini" title="Minimap: click or drag to move around"><svg width="150" height="100"></svg></div>`}${this.o.tip&&!this.o.readonly?'<div class="tip">Drag parts in. Drag from a dot to a dot to wire. Click a switch to flip it. Delete removes the selection.</div>':""}</div></div>`;
     this.root=host.firstElementChild;this.cv=this.root.querySelector(".cv");this.svg=this.cv.querySelector("svg");
     this.W=900;this.H=520;this.v={x:0,y:0,k:1};
     if(!this.o.readonly){
@@ -58,6 +58,21 @@ class Sim{
         if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()=="a"){e.preventDefault();this.msel=this.s.comps.map(c=>c.id);this.sel=null;this.render();return}
         if(e.key=="Delete"||e.key=="Backspace"){if(!/INPUT|SELECT/.test(e.target.tagName)){e.preventDefault();this.delSel()}}});
     }
+    this.pts=new Map();this.lp=null;
+    this.svg.addEventListener("pointerdown",e=>{ // touch: two fingers pan and pinch-zoom, a long press opens the menu
+      if(e.pointerType!="touch"||this.o.readonly)return;
+      this.pts.set(e.pointerId,{x:e.clientX,y:e.clientY});
+      if(this.pts.size==2){this.box=this.drag=this.tmp=this.wd=this.pan=null;clearTimeout(this.lp);const [a,b]=[...this.pts.values()];this.pinch={d:Math.hypot(a.x-b.x,a.y-b.y),mx:(a.x+b.x)/2,my:(a.y+b.y)/2};this.render()}
+      else if(this.pts.size==1){const x=e.clientX,y=e.clientY,tg=e.target;this.lp0={x,y};clearTimeout(this.lp);this.lp=setTimeout(()=>{if(!this.lp0||this.pinch)return;this.box=this.drag=this.tmp=this.wd=null;this.menu({target:tg,clientX:x,clientY:y,preventDefault(){}});this.render()},600)}
+    },true);
+    document.addEventListener("pointermove",this.tm=e=>{
+      if(e.pointerType!="touch"||!this.pts.has(e.pointerId))return;this.pts.set(e.pointerId,{x:e.clientX,y:e.clientY});
+      if(this.lp0&&Math.hypot(e.clientX-this.lp0.x,e.clientY-this.lp0.y)>10){clearTimeout(this.lp);this.lp0=null}
+      if(this.pinch&&this.pts.size>=2){const [a,b]=[...this.pts.values()],d=Math.hypot(a.x-b.x,a.y-b.y),mx=(a.x+b.x)/2,my=(a.y+b.y)/2,p=this.pinch;
+        if(p.d>0)this.zoomAt(d/p.d,mx,my);this.v.x-=(mx-p.mx)/this.v.k;this.v.y-=(my-p.my)/this.v.k;this.view();p.d=d;p.mx=mx;p.my=my}
+    });
+    document.addEventListener("pointerup",this.tu=e=>{if(e.pointerType!="touch")return;this.pts.delete(e.pointerId);clearTimeout(this.lp);this.lp0=null;if(this.pts.size<2)this.pinch=null});
+    document.addEventListener("pointercancel",this.tu);
     this.svg.addEventListener("pointerdown",e=>this.down(e));
     this.mv=e=>this.move(e);this.up=e=>this.release(e);
     document.addEventListener("pointermove",this.mv);document.addEventListener("pointerup",this.up);
@@ -87,7 +102,7 @@ class Sim{
     if(!cs.length){x0=y0=0;x1=300;y1=150}
     this.svg.setAttribute("viewBox",`${x0} ${y0} ${x1-x0} ${y1-y0}`);this.svg.style.maxHeight="300px";this.render();
   }
-  destroy(){document.removeEventListener("pointermove",this.mmv);document.removeEventListener("pointerup",this.mup);document.removeEventListener("pointerdown",this.cm);document.removeEventListener("pointermove",this.mv);document.removeEventListener("pointerup",this.up);if(this.ro)this.ro.disconnect()}
+  destroy(){document.removeEventListener("pointermove",this.mmv);document.removeEventListener("pointerup",this.mup);document.removeEventListener("pointerdown",this.cm);document.removeEventListener("pointermove",this.mv);document.removeEventListener("pointermove",this.tm);document.removeEventListener("pointerup",this.tu);document.removeEventListener("pointercancel",this.tu);clearTimeout(this.lp);document.removeEventListener("pointerup",this.up);if(this.ro)this.ro.disconnect()}
   // ---- model ----
   comp(id){return this.s.comps.find(c=>c.id==id)}
   load(o){this.s=JSON.parse(JSON.stringify(o));this.s.comps.forEach(c=>{c.x=Math.round(c.x/10)*10;c.y=Math.round(c.y/10)*10});this.sel=null;this.msel=[];this.hist=[JSON.stringify(this.s)];this.redo_=[];this.v={x:0,y:0,k:1};this.size()}
@@ -228,9 +243,10 @@ class Sim{
     e.preventDefault();const p=this.pt(e),c=this.add(type,p.x-30,p.y-20);
     this.drag={id:c.id,dx:30,dy:20,sx:e.clientX,sy:e.clientY,fresh:true,moved:false};this.cv.focus();this.select(c.id,"c");
   }
+  togHand(){this.hand=!this.hand;const b=this.cv.querySelector("[data-a=togHand]");if(b)b.style.borderColor=this.hand?"var(--fire)":"";}
   down(e){
-    if(e.button===2)return;
-    if(!this.o.readonly&&(e.button===1||this.space)){e.preventDefault();this.pan={sx:e.clientX,sy:e.clientY,vx:this.v.x,vy:this.v.y};this.cv.style.cursor="grabbing";return}
+    if(e.button===2||this.pinch||(e.pointerType=="touch"&&this.pts&&this.pts.size>1))return;
+    if(!this.o.readonly&&(e.button===1||this.space||(this.hand&&!e.target.closest("[data-po],[data-pi]")))){e.preventDefault();this.pan={sx:e.clientX,sy:e.clientY,vx:this.v.x,vy:this.v.y};this.cv.style.cursor="grabbing";return}
     const t=e.target,ro=this.o.readonly;this.cv.focus();
     const po=t.closest("[data-po]"),pi=t.closest("[data-pi]"),cc=t.closest("[data-c]"),ww=t.closest("[data-w]");
     if(!ro&&po){const c=this.comp(po.dataset.po),p=this.pt(e);this.tmp={from:"o",id:c.id,x:p.x,y:p.y};e.preventDefault();return}
