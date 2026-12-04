@@ -109,12 +109,13 @@ const Class={
   // ---- reel player ----
   reelUI(L,box){
     // real video clip first; falls back to the animated reel if the file is missing
-    box.innerHTML=`<div class="reel"><video class="vid" src="video/${L.id}.mp4" controls autoplay playsinline></video>
+    const small=["num","min","alg","kmap","gate","sop"].includes(L.id)&&(matchMedia("(max-width:900px),(pointer:coarse)").matches||(navigator.connection&&navigator.connection.saveData)); // smaller clip for phones
+    box.innerHTML=`<div class="reel"><video class="vid" src="video/${L.id}${small?".m":""}.mp4" controls autoplay playsinline preload="auto"></video>
     <div class="ctrl"><button class="ghost" onclick="Class.pick(0)">Skip to questions</button></div></div>`;
     const v=box.querySelector("video");
     v.onended=()=>{lp(L.id).reel=true;saveProg();this.steps();this.tabsDone();
       v.insertAdjacentHTML("afterend",`<div class="cap">Video done. <button class="pri" onclick="Class.pick(0)">Start the questions</button> <button onclick="this.closest('.reel').querySelector('video').play()">Replay</button></div>`)};
-    v.onerror=()=>this.reelAnim(L,box);
+    v.onerror=()=>{if(small&&!v.dataset.full){v.dataset.full=1;v.src=`video/${L.id}.mp4`;v.play&&v.play().catch(()=>{})}else this.reelAnim(L,box)};
   },
   reelAnim(L,box){
     box.innerHTML=`<div class="reel"><div class="stage"><div class="scn" id="scn"></div></div><div class="cap" id="cap"></div>

@@ -279,3 +279,33 @@ body.simfull{overflow:hidden}
   .tools{position:static;order:-1;flex:none;left:auto;right:auto;top:auto;flex-wrap:nowrap;overflow-x:auto;justify-content:flex-start;background:var(--bg2);border:0;border-bottom:1px solid var(--line);border-radius:0;padding:6px}
   .tools button{flex:none;white-space:nowrap}.tools .zl{flex:none}
 }
+
+/* ---------- scrollable toolbar with arrows ---------- */
+.cv .tools,.cv .tools *{touch-action:pan-x}
+.tools{scrollbar-width:none}.tools::-webkit-scrollbar{display:none}
+.tarr{display:none;position:absolute;top:0;z-index:7;width:34px;height:46px;padding:0;border:0;border-radius:0;font-size:20px;line-height:1;color:var(--fire);touch-action:manipulation!important}
+.tarr.tr{right:0;background:linear-gradient(90deg,transparent,var(--bg2) 55%)}
+.tarr.tl{left:0;background:linear-gradient(270deg,transparent,var(--bg2) 55%)}
+
+/* ---------- landscape phones ---------- */
+@media(max-height:520px) and (orientation:landscape){
+  .top{height:40px}.top .ttl{font-size:13px}.tabs{height:34px}.tab{padding:4px 12px}
+  .mframe{inset:8px}.mtitle{font-size:28px;left:16px;top:12px}.msub{left:18px;top:46px;font-size:13px}
+  #menucirc{left:3%;top:22%;width:62%;height:62%}
+  .mbtns{left:auto;right:20px;top:18%;bottom:auto;width:30%;flex-direction:column;gap:10px}.mbtns button{padding:10px}
+  .mhint{left:18px;bottom:8px}
+  .work{flex-direction:row!important;overflow:auto}
+  .side{width:190px!important;flex:none;margin:6px 0 6px 6px!important}
+  .side.r{width:210px!important;margin:6px 6px 6px 0!important}
+  #class .side.r{display:none}
+  .center{margin:6px!important;flex:1!important;min-width:0;overflow:auto!important}
+  #lab .center{overflow:hidden!important}
+  .reel{min-height:0}.reel .vid{max-height:calc(100dvh - 130px)}
+  .stage{min-height:150px;padding:8px}.cap{font-size:15px;min-height:40px;padding:6px 4px}
+  .sim,.sim.compact{flex-direction:row!important;height:calc(100dvh - 100px)!important;min-height:200px}
+  .sim.full{height:auto!important}
+  .pal{width:118px;flex-direction:column!important;flex-wrap:nowrap;overflow-y:auto;overflow-x:hidden;padding:6px}.pal h4{display:block}
+  .pi{touch-action:pan-y}
+  .cv{height:auto!important;min-height:0!important;flex:1}
+  .qcard h2{font-size:17px}.opts{margin:8px 0}.opts button{padding:8px 12px}
+}
