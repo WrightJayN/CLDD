@@ -84,9 +84,9 @@ class Sim{
     const item=t=>`<div class="pi" data-t="${t}">${icon(t)}<span>${NAMES[t]}</span></div>`;
     return(io.length?`<h4>INPUT / OUTPUT</h4>`+io.map(item).join(""):"")+(g.length?`<h4>GATES</h4>`+g.map(item).join(""):"")+(mem.length?`<h4>MEMORY</h4>`+mem.map(item).join(""):"");
   }
-  size(){if(this.o.readonly){this.fit();return}const r=this.cv.getBoundingClientRect();if(r.width>50){this.W=r.width;this.H=r.height}this.view()}
+  size(){if(this.o.readonly){this.fit();return}const r=this.svg.getBoundingClientRect();if(r.width>50){this.W=r.width;this.H=r.height}this.view()}
   view(){const v=this.v;this.svg.setAttribute("viewBox",`${v.x} ${v.y} ${this.W/v.k} ${this.H/v.k}`);this.cv.style.backgroundSize=`${20*v.k}px ${20*v.k}px`;this.cv.style.backgroundPosition=`${-v.x*v.k}px ${-v.y*v.k}px`;this.render()}
-  zoomAt(f,cx,cy){const r=this.cv.getBoundingClientRect(),sx=cx==null?r.width/2:cx-r.left,sy=cy==null?r.height/2:cy-r.top,v=this.v,wx=v.x+sx/v.k,wy=v.y+sy/v.k;
+  zoomAt(f,cx,cy){const r=this.svg.getBoundingClientRect(),sx=cx==null?r.width/2:cx-r.left,sy=cy==null?r.height/2:cy-r.top,v=this.v,wx=v.x+sx/v.k,wy=v.y+sy/v.k;
     v.k=Math.max(.3,Math.min(3,v.k*f));v.x=wx-sx/v.k;v.y=wy-sy/v.k;this.view()}
   fitAll(){const cs=this.s.comps;if(!cs.length){this.v={x:0,y:0,k:1};this.view();return}let x0=1e9,y0=1e9,x1=-1e9,y1=-1e9;
     cs.forEach(c=>{const d=dims(c);x0=Math.min(x0,c.x-30);y0=Math.min(y0,c.y-30);x1=Math.max(x1,c.x+d.w+30);y1=Math.max(y1,c.y+d.h+40)});
